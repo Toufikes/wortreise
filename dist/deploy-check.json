@@ -1,6 +1,6 @@
 {
   "app": "Wortreise · Spektrum Lab",
-  "release": "2026-11-29-worti-feed-simple-posts-v6",
+  "release": "2026-11-29-worti-feed-simple-posts-v6b",
   "branch": "wortreise-v2",
   "feature": "no-ranks-author-specific-posts-original-wortreise-design",
   "changes": [
@@ -12,6 +12,6 @@
     "Preserve user history, previous XP, likes and saves"
   ],
   "data": "Existing st.lab.wortiFeed in Wortreise Supabase progress JSONB; no migration or new resources",
-  "verification": "Cloudflare build success for the exact commit, feed.js?v=posts6 and feed.css?v=posts6",
+  "verification": "Cloudflare latest commit includes six-day-review safe migration and loads feed.js?v=posts6b and feed.css?v=posts6b",
   "url": "https://wortreise.essalhitoufik133.workers.dev"
 }
