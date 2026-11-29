@@ -1,17 +1,17 @@
 {
   "app": "Wortreise · Spektrum Lab",
-  "release": "2026-11-29-worti-feed-scroll-flow-v5",
+  "release": "2026-11-29-worti-feed-simple-posts-v6",
   "branch": "wortreise-v2",
-  "feature": "silver-first-four-distinct-training-modes-six-post-scroll-review",
-  "progression": [
-    "Appearance 1: multiple choice, correct => Silver, +5 XP",
-    "After 6 other posts, appearance 2: type missing German word, correct => Gold, +10 XP",
-    "After 6 other posts, appearance 3: write full German sentence from memory/cue, correct => Platinum, +15 XP",
-    "After 6 other posts, appearance 4: listen to browser German TTS and write heard German, correct => Diamond Gold, +25 XP"
+  "feature": "no-ranks-author-specific-posts-original-wortreise-design",
+  "changes": [
+    "Remove rank progression, medals, level indicators and repeat-for-promotion",
+    "Eight exercises across fictional author personas",
+    "Original dark/lime card UI with understated answered border",
+    "Same-chapter posts with instant feedback and +5 XP once per new correctly answered post",
+    "Retain optional wrong-answer reviews and next-day spaced practice",
+    "Preserve user history, previous XP, likes and saves"
   ],
-  "behavior": "Answered card locked permanently; no manual Retry/Next Level; next same-post instance injected after 6 intervening feed positions. Wrong answers repeat same stage later. Distinct chapter feeds remain isolated.",
-  "data": "Existing st.lab.wortiFeed in wortreise_progress JSONB, no Supabase schema change",
-  "userProgress": "Preserve prior answers, earned medals, XP, bookmarks and errors.",
-  "verification": "Check Cloudflare successful deploy and feed.css?v=flow5 and feed.js?v=flow5 in index.html",
+  "data": "Existing st.lab.wortiFeed in Wortreise Supabase progress JSONB; no migration or new resources",
+  "verification": "Cloudflare build success for the exact commit, feed.js?v=posts6 and feed.css?v=posts6",
   "url": "https://wortreise.essalhitoufik133.workers.dev"
 }
