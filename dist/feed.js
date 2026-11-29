@@ -57,19 +57,19 @@ function chapterStats(ch){
 function statsHTML(ch){
  var s=chapterStats(ch);
  return '<div class="wrf-mastery" id="wrfStats" aria-label="حصيلة التعلم">'+
- '<div><b>'+s.viewed+'</b><small>👁 شفتي</small></div>'+
- '<div><b>'+s.attempted+'</b><small>✍️ جاوبتي</small></div>'+
- '<div><b>'+s.remembered+'</b><small>🧠 تذكرتي بعد نهار+</small></div>'+
- '<div><b>'+s.due+'</b><small>↻ للمراجعة</small></div></div>'+
+ '<div><b data-metric="viewed">'+s.viewed+'</b><small>👁 شفتي</small></div>'+
+ '<div><b data-metric="attempted">'+s.attempted+'</b><small>✍️ جاوبتي</small></div>'+
+ '<div><b data-metric="remembered">'+s.remembered+'</b><small>🧠 تذكرتي بعد نهار+</small></div>'+
+ '<div><b data-metric="due">'+s.due+'</b><small>↻ للمراجعة</small></div></div>'+
  '<p class="wrf-stage-tip">LEVEL '+s.stage+' / 3 · '+(s.stage===1?'بدا بالاختيارات والتلميحات الاختيارية':s.stage===2?'دابا اختيارات أقل وكتابة أكثر':'تحدّي الاسترجاع: كتب من راسك بلا تلميحات')+'</p>';
 }
 function updateStats(){
- var node=document.getElementById('wrfStats');
- if(!node)return;
- var h=statsHTML(feedChapter),box=document.createElement('div');box.innerHTML=h;
- var fresh=box.querySelector('#wrfStats');
- if(fresh)node.outerHTML=fresh.outerHTML;
- var tip=document.querySelector('.wrf-stage-tip');if(tip)tip.textContent=box.querySelector('.wrf-stage-tip')?.textContent||'';
+ var node=document.getElementById('wrfStats');if(!node)return;
+ var s=chapterStats(feedChapter);
+ for(var k of ['viewed','attempted','remembered','due']){
+  var el=node.querySelector('[data-metric="'+k+'"]');if(el)el.textContent=s[k];
+ }
+ var ct=document.querySelector('.wrf-count');if(ct)ct.textContent='✓ '+s.attempted+' مجاوَب';
 }
 function markSeen(root){
  var d=feedData();
@@ -163,7 +163,7 @@ function makePool(ch){
   var othersDe=[...new Set(pairs.filter(x=>x[0]!==de).map(x=>x[0]))];
   if(othersAr.length>=2)q[1].push({id:'wrf:'+ch+':v'+i,ch,kind:'vocab',prompt:de,correct:ar,options:ordered([ar,...ordered(othersAr,'d'+ch+i).slice(0,3)],'a'+ch+i),detail:de+' = '+ar,german:de});
   if(othersDe.length>=2)q[2].push({id:'wrf:'+ch+':r'+i,ch,kind:'reverse',prompt:ar,correct:de,options:ordered([de,...ordered(othersDe,'e'+ch+i).slice(0,3)],'b'+ch+i),detail:de+' = '+ar,german:de});
-  if(de.length<=110&&de.split(/\\s+/).length>=2&&de.split(/\\s+/).length<=14){
+  if(de.length<=110&&de.split(/\s+/).length>=2&&de.split(/\s+/).length<=14){
    q[5].push({id:'wrf:'+ch+':w'+i,ch,kind:'write',prompt:ar,correct:de,detail:de+' = '+ar,german:de});
    if(othersDe.length>=2)q[6].push({id:'wrf:'+ch+':l'+i,ch,kind:'listen',prompt:'🎧 سمع الجملة وركّز، ومن بعد جاوب',correct:de,options:ordered([de,...ordered(othersDe,'listen'+ch+i).slice(0,3)],'l'+ch+i),detail:de+' = '+ar,german:de});
   }
@@ -201,15 +201,17 @@ window.wrFeedHomeEntry=homeEntry;
 window.wrFeedBindHome=function(){
  var b=document.getElementById('wrfHomeOpen');if(b)b.addEventListener('click',()=>open(0));
 };
-function teardown(){if(feedObserver){feedObserver.disconnect();feedObserver=null}feedOrder.clear()}
+function teardown(){
+ if(feedObserver){feedObserver.disconnect();feedObserver=null}
+ if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
+ stopDwell();feedOrder.clear();feedPostById.clear();feedReviewShown.clear();feedHints.clear();feedRepeatCounts.clear();
+}
 function header(title){
  return '<div class="wrf-top"><button type="button" class="wrf-back" data-action="home">↩ الرئيسية</button><div><span class="wrf-top-label">SPEKTRUM LAB · SOCIAL LEARNING</span><strong>'+title+'</strong></div><span aria-hidden="true" style="font-size:21px">✦</span></div>';
 }
 function open(ch){
- teardown();clearPracticeFeedback();
- app.classList.remove('conv-active');app.classList.add('wrf-active');
- session=null;
- feedChapter=Number(ch)||0;feedView='all';feedCursor=0;feedPool=[];feedEligible=[];
+ teardown();clearPracticeFeedback();app.classList.remove('conv-active');app.classList.add('wrf-active');session=null;
+ feedChapter=Number(ch)||0;feedView='all';feedCursor=0;feedRendered=0;feedPool=[];feedEligible=[];
  if(feedChapter<1||feedChapter>12){feedChapter=0;renderPicker()}
  else{feedData().lastChapter=feedChapter;save();renderChapter()}
  window.scrollTo(0,0);
@@ -218,54 +220,57 @@ window.wrFeedHub=open;
 function renderPicker(){
  app.innerHTML='<div class="wrf-shell">'+header('Worti Feed')+
  '<div class="wrf-chapterhead"><span class="wrf-kicker">EXPLORE · 12 KAPITEL</span><h1>تعلم الألمانية وانت كتسكرولي ✨</h1><p>12 Feeds منفصلين. اختار Kapitel باش تشوف غير التمارين ديالو.</p></div>'+
- storyStrip(0)+'<div class="wrf-note">✦ البروفايلات اللي كتشوف هنا شخصيات تعليمية افتراضية. الأسئلة جاية من محتوى Wortreise ديال كل فصل، ماشي من منشورات حقيقية.</div>'+
- '<div class="wrf-selhead"><h2>اختار الفصل ديالك</h2><p>كل Feed فيه المعاني، القواعد، تركيب الجملة وأدوات الأسماء حسب المحتوى المتوفر.</p></div>'+
- '<div class="wrf-chapters">'+COURSE.map((c,i)=>{var n=i+1,t=totalAnswered(n);return '<button type="button" class="wrf-chaptercard" data-action="chapter" data-ch="'+n+'"><b>Kapitel '+n+'</b><strong>'+safe(c[0])+'</strong><small>✓ '+t.a+' بوستات مجاوب عليهم</small></button>'}).join('')+'</div></div>';
+ storyStrip(0)+'<div class="wrf-note">✦ الشخصيات تعليمية افتراضية. التمارين من محتوى كل فصل، والغلط كيرجع للمراجعة وسط الـScroll.</div>'+
+ '<div class="wrf-selhead"><h2>اختار الفصل ديالك</h2><p>استماع، كتابة، تصحيح الأخطاء، ومستويات كتزاد حسب التقدم.</p></div>'+
+ '<div class="wrf-chapters">'+COURSE.map((c,i)=>{var n=i+1,t=chapterStats(n);return '<button type="button" class="wrf-chaptercard" data-action="chapter" data-ch="'+n+'"><b>Kapitel '+n+'</b><strong>'+safe(c[0])+'</strong><small>👁 '+t.viewed+' شفتي · ✍️ '+t.attempted+' جاوبتي · 🧠 '+t.remembered+' تذكرتي</small></button>'}).join('')+'</div></div>';
  app.querySelector('.wrf-shell').addEventListener('click',handleClick);
 }
 function filtered(){
  var d=feedData();
  if(feedView==='saved')return feedPool.filter(p=>!!d.saved[p.id]);
- if(feedView==='new')return feedPool.filter(p=>!d.answers[p.id]||!d.answers[p.id].ok);
+ if(feedView==='new')return feedPool.filter(p=>!d.completed[p.id]);
  return feedPool;
 }
 function renderChapter(){
- feedPool=makePool(feedChapter);
- feedEligible=filtered();feedCursor=0;
- var c=COURSE[feedChapter-1], t=totalAnswered(feedChapter);
+ stopDwell();if(feedObserver){feedObserver.disconnect();feedObserver=null}
+ if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
+ feedReviewShown.clear();feedPostById.clear();feedOrder.clear();feedHints.clear();
+ feedPool=makePool(feedChapter);for(var p of feedPool)feedPostById.set(p.id,p);
+ feedEligible=filtered();feedCursor=0;feedRendered=0;
+ var data=feedData(),now=Date.now();
+ for(var id of Object.keys(data.reviews))if(id.startsWith('wrf:'+feedChapter+':')){
+  var rv=data.reviews[id];if(rv&&rv.dueAt<=now&&rv.duePost>4)rv.duePost=4;
+ }
+ var c=COURSE[feedChapter-1],t=chapterStats(feedChapter);
  app.innerHTML='<div class="wrf-shell">'+header('Worti Feed · '+feedChapter)+
- '<div class="wrf-chapterhead"><span class="wrf-kicker">KAPITEL '+feedChapter+' · DEIN FEED</span><h1>'+safe(c[0])+'</h1><p>بوستات تعليمية من شخصيات افتراضية، وكل الأسئلة من هاد الفصل فقط. جاوب، قرا التصحيح، وكمّل Scroll.</p></div>'+
- storyStrip(feedChapter)+
- '<div class="wrf-controls"><div class="wrf-pills"><button type="button" data-action="filter" data-filter="all" aria-pressed="'+(feedView==='all')+'">📱 الكل</button><button type="button" data-action="filter" data-filter="new" aria-pressed="'+(feedView==='new')+'">✨ مازال</button><button type="button" data-action="filter" data-filter="saved" aria-pressed="'+(feedView==='saved')+'">🔖 المحفوظات</button></div><span class="wrf-count">✓ '+t.b+' صحيح · '+t.a+' مجاوَب</span></div>'+
+ '<div class="wrf-chapterhead"><span class="wrf-kicker">KAPITEL '+feedChapter+' · DEIN SMART FEED</span><h1>'+safe(c[0])+'</h1><p>كل بوست من هاد الفصل فقط. الغلط كيرجع وسط Scroll، والتذكر من بعد نهار كيتحسب بوحدو.</p></div>'+
+ storyStrip(feedChapter)+statsHTML(feedChapter)+
+ '<div class="wrf-controls"><div class="wrf-pills"><button type="button" data-action="filter" data-filter="all" aria-pressed="'+(feedView==='all')+'">📱 الكل + المراجعة</button><button type="button" data-action="filter" data-filter="new" aria-pressed="'+(feedView==='new')+'">✨ مازال</button><button type="button" data-action="filter" data-filter="saved" aria-pressed="'+(feedView==='saved')+'">🔖 المحفوظات</button></div><span class="wrf-count">✓ '+t.attempted+' مجاوَب</span></div>'+
  '<div class="wrf-posts" id="wrfPosts" role="feed" aria-label="تمارين الفصل '+feedChapter+'"></div>'+
  '<div class="wrf-bottom"><button type="button" class="wrf-more" id="wrfMore" data-action="more">↓ بوستات أخرى</button><span id="wrfEndNote">سكرولي باش يبان ليك المزيد</span></div></div>';
- app.querySelector('.wrf-shell').addEventListener('click',handleClick);
+ var shell=app.querySelector('.wrf-shell');shell.addEventListener('click',handleClick);shell.addEventListener('submit',handleSubmit);
  if(!feedEligible.length){
   document.getElementById('wrfPosts').innerHTML='<div class="wrf-empty">ما كاين حتى بوست هنا دابا. جرّب تبدّل الفلتر.</div>';
-  document.getElementById('wrfMore').hidden=true;
-  document.getElementById('wrfEndNote').textContent='';
-  return;
+  document.getElementById('wrfMore').hidden=true;document.getElementById('wrfEndNote').textContent='';return;
  }
  appendMore();
  if('IntersectionObserver' in window){
-  feedObserver=new IntersectionObserver(entries=>{
-   if(!app.classList.contains('wrf-active')||!feedChapter)return;
-   if(entries.some(x=>x.isIntersecting))appendMore();
-  },{rootMargin:'500px 0px'});
-  feedObserver.observe(document.getElementById('wrfMore'));
+  feedObserver=new IntersectionObserver(entries=>{if(!app.classList.contains('wrf-active')||!feedChapter)return;if(entries.some(x=>x.isIntersecting))appendMore()},{rootMargin:'350px 0px'});
+  feedObserver.observe(document.getElementById('wrfMore'));startViewTracking();
  }
 }
 function appendMore(){
  if(!app.classList.contains('wrf-active')||!feedChapter||!feedEligible.length)return;
  var target=document.getElementById('wrfPosts');if(!target)return;
- var html='',max=feedView==='all'?BATCH:Math.min(BATCH,feedEligible.length-feedCursor);
- if(max<=0){document.getElementById('wrfMore').hidden=true;document.getElementById('wrfEndNote').textContent='وصلتي لنهاية هاد اللائحة ✓';return}
- for(var i=0;i<max;i++){
-  var index=feedCursor++,p=feedEligible[index%feedEligible.length];
-  html+=renderPost(p,index);
+ var html='',remaining=feedView==='all'?BATCH:Math.min(BATCH,feedEligible.length-feedCursor);
+ if(remaining<=0){document.getElementById('wrfMore').hidden=true;document.getElementById('wrfEndNote').textContent='وصلتي لنهاية اللائحة ✓';return}
+ for(var i=0;i<remaining;i++){
+  var p=feedView==='all'?dueReview():null;
+  if(!p)p=feedEligible[feedCursor++%feedEligible.length];
+  html+=renderPost(p,feedRendered++);
  }
- target.insertAdjacentHTML('beforeend',html);
- if(feedView!=='all'&&feedCursor>=feedEligible.length){document.getElementById('wrfMore').hidden=true;document.getElementById('wrfEndNote').textContent='وصلتي لنهاية هاد اللائحة ✓'}
+ target.insertAdjacentHTML('beforeend',html);watchNewPosts();
+ if(feedView!=='all'&&feedCursor>=feedEligible.length){document.getElementById('wrfMore').hidden=true;document.getElementById('wrfEndNote').textContent='وصلتي لنهاية اللائحة ✓'}
 }
 function orderMarkup(p,answered){
  if(answered)return '<p class="wrf-done-label">الجواب تسجّل ✓</p>';
