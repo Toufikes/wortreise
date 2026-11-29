@@ -1,8 +1,8 @@
 /*
- * Spektrum Lab — Portfolio V2 visual theme
- * Colors / graphic language from Toufik's Portfolio V2.
+ * Wortreise / Spektrum Lab — official dark-and-lime application theme.
+ * This stylesheet belongs to Wortreise and has no external Portfolio dependency.
  * Presentation only. Does not change lessons, tests, cards, progress or auth.
- * Loaded LAST so the original feature styles remain intact underneath.
+ * Loaded after the base styles so the chosen UI remains intact.
  */
 :root {
   color-scheme:dark;
