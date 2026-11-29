@@ -229,7 +229,7 @@ var data=feedData(),now=Date.now();
  for(var post of feedPool){
   var old=data.answers[post.id];
   if(!old){continue}
-  if(old.ok&&data.reviews[post.id])delete data.reviews[post.id];
+  if(old.ok&&data.reviews[post.id]?.flowVersion!==6)delete data.reviews[post.id];
   if(!old.ok&&(!data.reviews[post.id]||data.reviews[post.id].dueAt>now+DAY_MS))
    data.reviews[post.id]={dueAt:now,duePost:6};
  }
@@ -367,9 +367,9 @@ function answered(p,choice,ok){
  var nextSlot=Math.max(feedRendered,position+7);
  if(ok){
   var interval=DAY_MS*Math.min(14,h.delayedStreak?Math.pow(2,h.delayedStreak):1);
-  d.reviews[base]={dueAt:now+interval,duePost:0};
+  d.reviews[base]={dueAt:now+interval,duePost:0,flowVersion:6};
  }else{
-  d.reviews[base]={dueAt:h.errors>=3?now+600000:now,duePost:nextSlot};
+  d.reviews[base]={dueAt:h.errors>=3?now+600000:now,duePost:nextSlot,flowVersion:6};
   feedReviewShown.delete(base);
  }
  feedOrder.delete(p.id);save();repaint(p.id);
