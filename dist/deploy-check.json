@@ -1,18 +1,17 @@
 {
   "app": "Wortreise · Spektrum Lab",
-  "release": "2026-11-29-worti-ranks-v3",
+  "release": "2026-11-29-worti-feed-scroll-flow-v5",
   "branch": "wortreise-v2",
-  "feature": "independent-post-medals-bronze-silver-gold-diamond-gold",
+  "feature": "silver-first-four-distinct-training-modes-six-post-scroll-review",
   "progression": [
-    "Level 1 correct (guided) => copper/bronze medal, +5 XP",
-    "Level 2 correct (fewer choices) => silver medal, +10 XP",
-    "Level 3 correct (hard challenge) => gold medal, +15 XP",
-    "After gold, no-choices no-hints written Memory Master challenge correct => diamond-gold medal, +25 XP"
+    "Appearance 1: multiple choice, correct => Silver, +5 XP",
+    "After 6 other posts, appearance 2: type missing German word, correct => Gold, +10 XP",
+    "After 6 other posts, appearance 3: write full German sentence from memory/cue, correct => Platinum, +15 XP",
+    "After 6 other posts, appearance 4: listen to browser German TTS and write heard German, correct => Diamond Gold, +25 XP"
   ],
-  "data": "mastery + rankRewards inside existing st.lab.wortiFeed progress JSONB; no additional DB tables",
-  "migration": "Preserve previous completion, likes, saves, error history, XP, and verified delayed recollection. Past correct answers conservatively start as bronze unless delayed unassisted memory mastery already existed. Wrong attempts have no earned medal.",
-  "controls": "XP for each rank per post is once only. Seen and 24-hour delayed-retention metrics remain separate from medals.",
-  "url": "https://wortreise.essalhitoufik133.workers.dev",
-  "verification": "Confirm Cloudflare deployment matches GitHub commit and loads feed.js?v=rank3 and feed.css?v=rank3",
-  "mode": "deterministic-offline"
+  "behavior": "Answered card locked permanently; no manual Retry/Next Level; next same-post instance injected after 6 intervening feed positions. Wrong answers repeat same stage later. Distinct chapter feeds remain isolated.",
+  "data": "Existing st.lab.wortiFeed in wortreise_progress JSONB, no Supabase schema change",
+  "userProgress": "Preserve prior answers, earned medals, XP, bookmarks and errors.",
+  "verification": "Check Cloudflare successful deploy and feed.css?v=flow5 and feed.js?v=flow5 in index.html",
+  "url": "https://wortreise.essalhitoufik133.workers.dev"
 }

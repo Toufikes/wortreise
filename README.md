@@ -12,7 +12,7 @@ An independent German learning app based on the user's **Spektrum Deutsch A1+** 
 ## Learning features
 - Twelve chapters, with vocabulary/expressions exercises and chapter assessment.
 - Dedicated guided conversation studio: 95 book-aligned topics, 380 scripted prompts, suggested responses with hide/show and limited rule-based grammar hints; **no AI inference**.
-- **Worti Rank Feed V3:** 12 isolated Kapitel feeds, eight exercise types, spaced review, learning metrics and per-post rank ladder: copper/bronze (+5 XP), silver (+10), gold (+15), diamond-gold (+25 on unaided typed memory challenge). Existing progress and XP are preserved; new rank rewards are once-only. See `WORTI_FEED.md`.
+- **Worti Feed V5:** per-post four-appearance learning loop across 12 isolated Kapitel feeds: (1) multiple choice earns Silver (+5 XP), (2) writing the missing word earns Gold (+10 XP), (3) full-sentence memory writing earns Platinum (+15 XP), (4) audio-only German dictation earns Diamond Gold (+25 XP). No in-place retries: the next stage arrives in the scroll after six intervening posts. XP is awarded once per earned rank; previous progress is preserved. See `WORTI_FEED.md`.
 - Existing account, progress, PDF, pronunciation and mobile features remain in source.
 - The dark-and-lime Wortreise theme is `dist/wortreise-theme.css` (renamed from the historical filename without CSS changes).
 

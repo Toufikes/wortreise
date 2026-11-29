@@ -128,3 +128,50 @@ This feature was tested by simulating the four consecutive correct challenges,
 retrying after Diamond Gold, unsuccessful attempts, prior progress migration,
 correctness and chapter independence. Physical iPhone visual acceptance should
 still be performed.
+
+
+## V5 — Scroll-only four-mode learning sequence (29 Nov 2026)
+
+**This V5 section supersedes the V3 level/medal and Retry behavior above.**
+
+One underlying post appears with **one answerable exercise**, then it is
+locked. There is **no Retry / Next Level button** in the answered post.
+Continue scrolling: after exactly **six intervening feed positions**,
+the same post reappears with a new challenge, still within the same Kapitel.
+
+| Appearance | Training mode | Medal earned | XP once |
+| --- | --- | --- | ---: |
+| 1 | Multiple choice: pick the correct answer | 🥈 Silver (فضي) | +5 |
+| 2 | Fill the missing word by typing, not tapping choices | 🥇 Gold (ذهبي) | +10 |
+| 3 | Write the complete German sentence from its Arabic meaning or grammar cue; no suggestions or spoken answer | 🏆 Platinum (بلاتيني) | +15 |
+| 4 | Listen to the German phrase and transcribe it, with no visible German phrase, suggestions, or hints | 💎 Diamond Gold (ماسي ذهبي) | +25 |
+
+Wrong attempts do not increase rank. The same level is scheduled again
+at a later scroll position; after repeated failures it may wait 10 minutes.
+Only one answer is accepted per rendered card. The progression is per-post
+rather than a global chapter-level switch.
+
+The first 6 post positions render on opening, with later positions loaded
+in batches. Review scheduling references the actual index of the answered
+post: a post at position 0 is eligible to return at 7, then at 14 and 21
+as consecutive correct answers are earned. A spacing throttle keeps
+different reviews at least 6 positions apart.
+
+Legacy answers/medals and previously awarded XP are preserved. Old
+completed posts get a follow-up revisit without needing to press Retry.
+The medal colors were realigned to silver, gold, platinum and diamond-gold,
+and the UI still distinguishes incorrect attempts (no earned medal).
+Stored app state continues under \`st.lab.wortiFeed\`, backed by the same
+existing Wortreise progress JSONB. No new Supabase schema or account.
+
+Audio is synthesized by the browser's German TTS. When a German voice is
+not available, the user receives the existing audio-unavailable notice.
+For chapter grammar examples without an Arabic translation, the third
+stage uses a cloze/context cue rather than reproducing the full correct
+German answer. Typed answers are conservatively checked by normalized
+text, so valid paraphrases might not be accepted.
+
+QA executed on all 12 chapters; a complete four-mode sequence returned
+at indices 0, 7, 14, 21. Also tested wrong-answer rescheduling, saved
+medals, answer locks and XP. Physical iPhone testing remains a final
+visual/audio acceptance task.
