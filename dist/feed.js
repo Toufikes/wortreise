@@ -323,75 +323,75 @@ function orderMarkup(p,answered){
  '<div class="wrf-ordertools"><button type="button" data-action="undo">↶ رجع كلمة</button><button type="button" data-action="reset">عاود من الأول</button></div>';
 }
 
-function postTier(p){
- // Every post progresses independently. Three standard levels,
- // followed by a final, unaided written-memory challenge.
- if(p.review)return 4;
- return Math.min(4,medalRank(p)+1);
+function postTier(p){return Math.min(4,medalRank(p)+1)}
+function targetGerman(p){return String(p.german||p.fixed||p.correct||'').trim()}
+function arabicCue(p){
+ if(p.kind==='vocab')return p.correct;
+ if(['reverse','write','order'].includes(p.kind))return p.prompt;
+ if(p.kind==='article')return 'كتب الاسم مع الأداة الصحيحة: '+(p.subtitle||p.prompt);
+ if(p.kind==='error')return 'صحّح هاد الجملة: '+(p.example||p.correct);
+ if(p.kind==='grammar')return 'كتب الجملة كاملة: '+p.prompt.replace('___','…');
+ var detail=String(p.detail||''),i=detail.indexOf(' = ');
+ return i>=0?detail.slice(i+3):'تذكر الجملة الألمانية اللي تعلمتيها فهاد الفصل';
 }
-function freeRecall(p,tier){
- return tier>=4||p.kind==='write'||(p.kind==='listen'&&tier>=3);
+function gapTask(p){
+ if(p.kind==='grammar'&&p.prompt.includes('___'))return {prompt:p.prompt,answer:p.correct,help:'كمل الفراغ بالكتابة'};
+ if(p.kind==='article')return {prompt:'___ '+p.prompt,answer:p.correct,help:'كتب أداة التعريف'};
+ var text=targetGerman(p),w=text.split(/\s+/);
+ if(w.length<2)return {prompt:arabicCue(p),answer:text,help:'كتب الجواب بالألمانية'};
+ var last=w[w.length-1],answer=last.replace(/[.!?;,،؛]+$/g,''),punct=last.slice(answer.length);
+ if(!answer)return {prompt:arabicCue(p),answer:text,help:'كتب الجواب بالألمانية'};
+ return {prompt:w.slice(0,-1).join(' ')+' ___'+punct,answer,help:'كتب الكلمة الناقصة'};
 }
-function expected(p,tier){
- if(p.kind==='error'&&freeRecall(p,tier))return p.fixed;
- if(p.kind==='vocab'&&tier>=4)return p.german||p.correct;
- return p.correct;
-}
+function freeRecall(p,tier){return tier>=3}
+function expected(p,tier){return tier===1?p.correct:tier===2?gapTask(p).answer:targetGerman(p)}
 function visibleOptions(p,tier){
- var opts=p.options||[],limit=tier===1?4:tier===2?3:2;
- if(p.kind==='error')limit=2;
- return ordered([p.correct,...ordered(opts.filter(v=>v!==p.correct),p.id+':wrong').slice(0,limit-1)],p.id+':level'+tier);
+ if(tier!==1)return [];
+ if(p.options&&p.options.length>=2)return p.options.slice();
+ var pool=feedPool.filter(q=>q.ch===p.ch&&q.id!==origin(p));
+ var extras=[...new Set(pool.map(x=>x.german||x.fixed||x.correct).filter(x=>x&&x!==p.correct&&/[a-zA-ZÄÖÜäöüß]/.test(x)))];
+ return ordered([p.correct,...ordered(extras,'wrf-others:'+p.id).slice(0,3)],'wrf-choice:'+p.id);
 }
-function isAnswerCorrect(p,v,tier){
- return cleanAnswer(v)===cleanAnswer(expected(p,tier));
+function isAnswerCorrect(p,text,tier){
+ return cleanAnswer(text).toLocaleLowerCase('de-DE')===cleanAnswer(expected(p,tier)).toLocaleLowerCase('de-DE');
 }
-function hintFor(p,tier){
- var a=expected(p,tier),first=String(a).split(/\s+/)[0];
- if(p.kind==='write'||p.kind==='reverse')return tier===1?'بداية الجملة: '+first:'الحرف الأول: '+first.charAt(0);
- if(p.kind==='grammar')return 'الحرف الأول: '+String(a).charAt(0);
- if(p.kind==='article')return 'فكر فـ der / die / das';
- return 'سمع الجملة مزيان وركز على الحروف الكبيرة.';
-}
-
+function hintFor(p,tier){return 'هادي مرحلة بلا اختيارات، حاول تسترجع الكلمة اللي ناقصة'}
 function renderPost(p,instance){
- var a=AUTHORS[p.kind]||AUTHORS.vocab,d=feedData(),base=origin(p),record=d.answers[p.id],completed=!!(d.completed[base]||d.answers[base]),liked=!!d.likes[base],saved=!!d.saved[base];
- var rank=medalRank(base),tier=record?.level||postTier(p),typed=freeRecall(p,tier),isOrder=p.kind==='order'&&tier<4,expectedText=expected(p,tier);
- var dir=['grammar','vocab','article'].includes(p.kind)&&!(p.kind==='vocab'&&tier>=4)?'de':'ar';
- if(p.kind==='error'&&tier>=4)dir='de';
- var prompt=p.kind==='error'&&typed?'صحّح هاد الجملة: '+p.example:p.kind==='vocab'&&tier>=4?p.correct:p.prompt;
- var description={grammar:'اختار أو كتب الكلمة الناقصة',vocab:tier>=4?'كتب الجملة الألمانية من الذاكرة':'شنو معنى هاد الجملة؟',reverse:'ترجم هاد العبارة للألمانية',article:'اختار الأداة الصحيحة',order:tier>=4?'كتب الجملة الألمانية بلا كلمات جاهزة':'رتب الكلمات بالترتيب الصحيح',listen:'🔊 سمع الجملة ثم جاوب',write:'كتب الجملة بالألمانية من الذاكرة',error:typed?'اكتب التصحيح الكامل':'شكون فيهم الجملة اللي فيها خطأ؟'}[p.kind];
- var nextRank=medalRank(base);
- var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+(record.ok?(p.kind==='error'&&!typed?'✓ عرفتي الجملة اللي فيها الخطأ!':'✓ برافو، جواب صحيح!'):'↻ راجع الجواب وعاود جرّب')+'</b>'+
- '<p dir="auto">'+safe(p.kind==='error'&&!typed?'✅ '+p.fixed:expectedText)+'</p><small dir="auto">'+safe(p.detail||'')+'</small></div>'+
- '<button type="button" class="wrf-more" style="margin-top:10px!important" data-action="retry">'+(nextRank===4?'↻ عاود التمرين':'↻ التحدّي الموالي')+'</button>':'';
- var content='';
- if(isOrder)content=orderMarkup(p,!!record);
- else if(typed){
-  content='<form class="wrf-write-form" autocomplete="off"><label for="wrf-input-'+instance+'">كتب جوابك هنا بالألمانية</label>'+
-  '<input id="wrf-input-'+instance+'" name="wrAnswer" lang="de" dir="ltr" type="text" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="180" placeholder="Schreib deine Antwort …" required '+(record?'disabled':'')+' />'+
-  (!record?'<div class="wrf-write-tools">'+(tier<3?'<button type="button" data-action="hint">💡 تلميحة</button>':'<span>🧠 من الذاكرة · بلا تلميحة</span>')+
-  '<button type="submit" class="wrf-submit">تحقّق من الجواب ✓</button></div>':'')+
-  '<p class="wrf-hint-text" hidden></p></form>';
- }else{
-  var choices=visibleOptions(p,tier);
-  content='<div class="wrf-choices" dir="'+(p.kind==='vocab'?'rtl':'ltr')+'">'+choices.map((option,i)=>{
-   var selected=record&&record.choice===option,correct=record&&option===p.correct;
-   return '<button type="button" class="wrf-choice'+(correct?' wrf-correct':'')+(selected&&!record.ok?' wrf-wrong':'')+'" data-action="vote" data-ix="'+i+'" '+(record?'disabled':'')+'>'+safe(option)+'</button>';
+ var d=feedData(),base=origin(p),a=AUTHORS[p.kind]||AUTHORS.vocab,record=d.answers[p.id];
+ var rank=medalRank(base),tier=record?.level||postTier(p),complete=!!(d.completed[base]||d.answers[base]);
+ var liked=!!d.likes[base],saved=!!d.saved[base];
+ var titles=['','اختار الجواب الصحيح','كتب الجواب الصحيح','كتب من الذاكرة','سمع وكتب شنو سمعتي'];
+ var prompt=tier===1?p.prompt:tier===2?gapTask(p).prompt:tier===3?arabicCue(p):'🎧';
+ var subtitle=tier===1?'اختار جواب صحيح من الاقتراحات':tier===2?gapTask(p).help:tier===3?'كتب الجملة كاملة بلا اختيارات وبلا صوت':'سمع الجملة الألمانية وكتب شنو سمعتي بلا اقتراحات';
+ var lang=tier===4?'ar':tier===1&&['grammar','vocab','article'].includes(p.kind)?'de':tier===2?'de':'ar';
+ var correct=expected(p,tier);
+ var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+
+ (record.ok?'✓ صحيح · '+RANKS[rank].emoji+' '+RANKS[rank].title:'↻ محاولة مسجلة · راجع التصحيح')+
+ (record.bonusXp?' · +'+record.bonusXp+' XP':'')+'</b><p dir="auto">'+safe(correct)+'</p>'+
+ '<small dir="auto">'+safe(p.kind==='error'&&tier===1?'الصحيح: '+p.fixed:p.detail||'')+'</small></div>'+
+ '<p class="wrf-scroll-notice">↓ '+(rank===4?'وصلتي للماسي الذهبي! كمل السكرول':'كمل السكرول · نفس البوست يرجع من بعد 6 بوستات '+(record.ok?'بتمرين أصعب':'بفرصة مراجعة'))+'</p>':'';
+ var body='';
+ if(tier===1){
+  body='<div class="wrf-choices" dir="'+(p.kind==='vocab'?'rtl':'ltr')+'">'+visibleOptions(p,tier).map((opt,i)=>{
+   var chosen=record&&record.choice===opt,right=record&&opt===p.correct;
+   return '<button type="button" class="wrf-choice'+(right?' wrf-correct':'')+(chosen&&!record.ok?' wrf-wrong':'')+'" data-action="vote" data-ix="'+i+'" '+(record?'disabled':'')+'>'+safe(opt)+'</button>';
   }).join('')+'</div>';
+ }else{
+  body=(tier===4&&!record?'<button type="button" class="wrf-listen-btn" data-action="speak">🔊 شغّل الجملة بالألمانية</button>':'')+
+  '<form class="wrf-write-form" autocomplete="off"><label for="wrf-input-'+instance+'">'+(tier===4?'كتب بالضبط شنو سمعتي':tier===3?'كتب الجملة كاملة من الذاكرة':'كتب الكلمة الناقصة')+'</label>'+
+  '<input id="wrf-input-'+instance+'" name="wrAnswer" lang="de" dir="ltr" type="text" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="180" placeholder="'+(tier===4?'Was hast du gehört?':'Schreib deine Antwort …')+'" required '+(record?'disabled':'')+' />'+
+  (!record?'<div class="wrf-write-tools"><span>'+(tier===2?'✍️ بلا اقتراحات':tier===3?'🧠 من الذاكرة · بلا تلميحة':'🎧 غير الصوت والكتابة')+'</span><button type="submit" class="wrf-submit">تحقق من الجواب ✓</button></div>':'')+'</form>';
  }
- var badge=medalBadge(rank,completed);
- var header='<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">'+(p.review?'🧠 REVIEW':'Kapitel '+feedChapter)+'</span></div>';
- return '<article class="wrf-post'+(completed?' wrf-answered':'')+' wrf-rank-'+rank+(p.review?' wrf-review-post':'')+'" data-rank="'+rank+'" data-post="'+safe(p.id)+'" data-root="'+safe(base)+'" data-instance="'+instance+'" aria-label="تمرين Kapitel '+feedChapter+' · '+RANKS[rank].title+'">'+
- header+
- '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+a[3]+'</span>'+badge+'</div>'+
- '<p class="wrf-question" lang="'+dir+'">'+safe(prompt)+'</p><p class="wrf-sub">'+safe(description)+(p.kind==='article'?' · '+safe(p.subtitle||''):'')+'</p>'+
- 
- '</div>'+
- '<div class="wrf-quiz">'+((p.kind==='listen'&&!record)?'<button type="button" class="wrf-listen-btn" data-action="speak">🔊 سمع الجملة بالألمانية</button>':'')+content+result+'</div>'+
+ return '<article class="wrf-post'+(complete?' wrf-answered':'')+' wrf-rank-'+rank+(p.review?' wrf-review-post':'')+'" data-post="'+safe(p.id)+'" data-root="'+safe(base)+'" data-instance="'+instance+'" data-tier="'+tier+'" aria-label="تمرين Kapitel '+feedChapter+' '+titles[tier]+'">'+
+ '<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">'+(p.review?'↻ رجع للـFeed':'Kapitel '+feedChapter)+'</span></div>'+
+ '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+titles[tier]+'</span>'+medalBadge(rank,complete)+'</div>'+
+ '<p class="wrf-question" lang="'+lang+'">'+safe(prompt)+'</p><p class="wrf-sub">'+safe(subtitle)+'</p>'+
+ '<span class="wrf-mode-pill">مرحلة '+tier+' / 4 · '+(['','اختيارات','كتابة','ذاكرة','استماع'][tier])+'</span></div>'+
+ '<div class="wrf-quiz">'+body+result+'</div>'+
  '<div class="wrf-actions"><button type="button" data-action="like" aria-pressed="'+liked+'" aria-label="'+(liked?'حيد الإعجاب':'أعجبني')+'">'+(liked?'♥':'♡')+'</button>'+
- '<button type="button" data-action="speak" aria-label="سمع النطق بالألمانية">♫</button>'+
+ ((tier===4||!!record)?'<button type="button" data-action="speak" aria-label="سمع النطق بالألمانية">♫</button>':'')+
  '<button type="button" class="wrf-save" data-action="save" aria-pressed="'+saved+'" aria-label="'+(saved?'حيد من المحفوظات':'حفظ البوست')+'">'+(saved?'▣':'▢')+'</button></div>'+
- '<div class="wrf-caption"><b>'+a[0]+'</b> '+a[4]+(p.review?' <span class="wrf-review-caption">· اختبار استرجاع المعلومة</span>':'')+(record?' <span style="color:#d5f57f">· تم التصحيح ✓</span>':'')+'</div></article>';
+ '<div class="wrf-caption"><b>'+a[0]+'</b> '+(record?'تم التصحيح ✓ · كمل Scroll':'كل ظهور عندو تدريب مختلف')+'</div></article>';
 }
 function repaint(id){
  document.querySelectorAll('.wrf-post').forEach(el=>{
@@ -405,44 +405,33 @@ function repaint(id){
 }
 function answered(p,choice,ok){
  var d=feedData(),base=origin(p),now=Date.now(),old=d.history[base]||null;
- var prevAt=old?.lastAt||0,elapsed=prevAt?now-prevAt:0,h=old||{attempts:0,errors:0,firstAt:now,delayedStreak:0};
- var tier=postTier(p),unassisted=!feedHints.has(p.id),genuineRecall=freeRecall(p,tier),previous=medalRank(base);
+ if(d.answers[p.id])return; // One answer per appearance. No in-place promotion.
+ var elapsed=old?.lastAt?now-old.lastAt:0,h=old||{attempts:0,errors:0,firstAt:now,delayedStreak:0};
+ var tier=postTier(p),previous=medalRank(base);
  h.attempts=(h.attempts||0)+1;h.lastAt=now;
  if(ok){
   h.lastCorrectAt=now;
-  if(elapsed>=DAY_MS&&p.review&&genuineRecall&&unassisted){
-   h.retainedAt=now;h.delayedStreak=Math.min(6,(h.delayedStreak||0)+1);
-  }
+  if(elapsed>=DAY_MS&&p.review&&tier>=3){h.retainedAt=now;h.delayedStreak=Math.min(6,(h.delayedStreak||0)+1)}
  }else{h.errors=(h.errors||0)+1;h.delayedStreak=0;h.retainedAt=0}
  d.history[base]=h;
- var rank=previous;
- if(ok){
-  if(previous===0&&tier>=1)rank=1;
-  else if(previous===1&&tier>=2)rank=2;
-  else if(previous===2&&tier>=3)rank=3;
-  else if(previous===3&&tier>=4&&genuineRecall&&unassisted)rank=4;
- }
+ var rank=ok?Math.min(4,previous+1):previous;
  d.mastery[base]={rank,earnedAt:ok&&rank>previous?now:d.mastery[base]?.earnedAt||0,diamondAt:rank===4?(d.mastery[base]?.diamondAt||now):0};
- // Each distinct rank is worth XP once. Old, already-paid progress stays paid.
  var paid=Math.max(0,Math.min(4,Number(d.rankRewards[base]||0)));
  if(d.awarded[base]&&paid===0)paid=1;
  var gained=0;
- if(ok&&rank>paid){
-  for(var level=paid+1;level<=rank;level++)gained+=RANK_XP[level];
-  d.rankRewards[base]=rank;st.xp+=gained;
- }
- var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:genuineRecall,assisted:!unassisted,rank,bonusXp:gained};
+ if(ok&&rank>paid){for(var lev=paid+1;lev<=rank;lev++)gained+=RANK_XP[lev];d.rankRewards[base]=rank;st.xp+=gained}
+ var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:tier>=3,assisted:tier<3,rank,bonusXp:gained};
  d.answers[p.id]=record;d.answers[base]=record;d.completed[base]=true;
  if(!d.seen[base])d.seen[base]=now;
  if(ok&&rank>0)d.awarded[base]=true;
- if(!ok){
-  var repeated=(feedRepeatCounts.get(base)||0)+(p.review?1:0);
-  feedRepeatCounts.set(base,repeated);
-  d.reviews[base]={dueAt:repeated>=2?now+600000:now,duePost:repeated>=2?0:feedRendered+6};
+ var card=[...document.querySelectorAll('.wrf-post')].find(el=>el.dataset.post===p.id);
+ var position=card?Number(card.dataset.instance):feedRendered-1;
+ var nextAt=Math.max(feedRendered,position+7);
+ if(rank===4&&ok)d.reviews[base]={dueAt:now+DAY_MS,duePost:0};
+ else{
+  var errors=(feedRepeatCounts.get(base)||0)+(p.review?1:0);feedRepeatCounts.set(base,errors);
+  d.reviews[base]={dueAt:!ok&&errors>=3?now+600000:now,duePost:nextAt};
   feedReviewShown.delete(base);
- }else{
-  var delay=DAY_MS*Math.min(14,h.delayedStreak===0?1:Math.pow(2,h.delayedStreak));
-  d.reviews[base]={dueAt:now+delay,duePost:0};
  }
  feedHints.delete(p.id);feedOrder.delete(p.id);save();repaint(p.id);
 }
@@ -455,14 +444,15 @@ function handleSubmit(ev){
  if(!cleanAnswer(answer))return;
  answered(p,answer,isAnswerCorrect(p,answer,postTier(p)));
 }
+
 function handleClick(ev){
  var btn=ev.target.closest('[data-action]');if(!btn||!app.contains(btn))return;
  var action=btn.dataset.action;
  if(action==='home'){teardown();app.classList.remove('wrf-active');home();window.scrollTo(0,0);return}
  if(action==='chapter'){open(Number(btn.dataset.ch));return}
  if(action==='filter'){
-  var value=btn.dataset.filter;if(!['all','new','saved'].includes(value))return;
-  feedView=value;teardown();renderChapter();return
+  var v=btn.dataset.filter;if(!['all','new','saved'].includes(v))return;
+  feedView=v;teardown();renderChapter();return;
  }
  if(action==='more'){appendMore();return}
  var card=btn.closest('[data-post]');if(!card)return;
@@ -470,34 +460,14 @@ function handleClick(ev){
  var d=feedData(),base=origin(p);
  if(action==='like'){d.likes[base]=!d.likes[base];save();repaint(p.id);return}
  if(action==='save'){d.saved[base]=!d.saved[base];save();repaint(p.id);return}
- if(action==='speak'){speak(p.german||p.correct);return}
- if(action==='hint'){
-  if(postTier(p)>=3)return;
-  feedHints.add(p.id);
-  var el=card.querySelector('.wrf-hint-text');if(el){el.hidden=false;el.textContent=hintFor(p,postTier(p))}
-  return;
- }
- if(action==='retry'){delete d.answers[p.id];feedOrder.delete(p.id);feedHints.delete(p.id);save();repaint(p.id);return}
+ if(action==='speak'){speak(targetGerman(p));return}
+ // No retry; each card is locked after one submitted answer.
  if(d.answers[p.id])return;
  if(action==='vote'){
-  var opts=visibleOptions(p,postTier(p)),i=Number(btn.dataset.ix);
-  if(!Number.isInteger(i)||i<0||i>=opts.length)return;
-  var v=opts[i];answered(p,v,isAnswerCorrect(p,v,postTier(p)));return;
+  var options=visibleOptions(p,postTier(p)),i=Number(btn.dataset.ix);
+  if(!Number.isInteger(i)||i<0||i>=options.length)return;
+  var v=options[i];answered(p,v,isAnswerCorrect(p,v,1));return;
  }
- if(p.kind!=='order')return;
- var sel=feedOrder.get(p.id)||[];
- if(action==='reset')sel=[];
- else if(action==='undo')sel=sel.slice(0,-1);
- else if(action==='token'){
-  var index=Number(btn.dataset.ix);
-  if(!Number.isInteger(index)||index<0||index>=p.tokens.length||sel.includes(index))return;
-  sel=sel.concat([index]);
-  if(sel.length===p.tokens.length){
-   var sentence=sel.map(i=>p.tokens[i]).join(' ');
-   answered(p,sentence,isAnswerCorrect(p,sentence,postTier(p)));return
-  }
- }else return;
- feedOrder.set(p.id,sel);repaint(p.id);
 }
 
 })();
