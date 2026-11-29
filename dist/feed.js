@@ -72,11 +72,6 @@ function medalRank(p){
  var n=typeof x==='number'?x:Number(x?.rank||0);
  return Number.isFinite(n)?Math.min(4,Math.max(0,n)):0;
 }
-function medalRail(rank){
- return '<div class="wrf-medal-rail" role="group" aria-label="مراحل إتقان هاد البوست">'+RANKS.slice(1).map(v=>
- '<span class="wrf-medal-cell wrf-medal-'+v.id+(rank>=v.id?' is-unlocked':'')+(rank===v.id?' is-current':'')+'" title="'+v.title+'">'+
- '<span aria-hidden="true">'+v.emoji+'</span><span>'+v.short+'</span></span>').join('')+'</div>';
-}
 function medalBadge(rank,completed){
  var v=RANKS[rank];
  if(!rank)return completed?'<span class="wrf-activity wrf-complete-label wrf-attempt-label">↻ جاوبتي عليه</span>':'<span class="wrf-activity">✳ تدريب تفاعلي</span>';
@@ -242,7 +237,7 @@ function storyStrip(selected){
  }).join('')+'</div>';
 }
 function homeEntry(){
- return '<section class="wrf-entry"><div><span class="wrf-kicker">NEU · WORTI FEED</span><h2>📱 تمارين بحال الإنستغرام</h2><p>اختار الفصل، سكرولي بين بوستات تعليمية، جاوب وتعلم من التصحيح فالحين. كل فصل عندو Feed ديالو بوحدو.</p></div><button type="button" id="wrfHomeOpen">دخل للـFeed ✦</button></section>';
+ return '<section class="wrf-entry"><div><span class="wrf-kicker">NEU · WORTI FEED</span><h2>📱 Worti Feed</h2><p>اختار الفصل، سكرولي بين بوستات تعليمية، جاوب وتعلم من التصحيح فالحين. كل فصل عندو Feed ديالو بوحدو.</p></div><button type="button" id="wrfHomeOpen">دخل للـFeed ✦</button></section>';
 }
 window.wrFeedHomeEntry=homeEntry;
 window.wrFeedBindHome=function(){
@@ -365,10 +360,10 @@ function renderPost(p,instance){
  if(p.kind==='error'&&tier>=4)dir='de';
  var prompt=p.kind==='error'&&typed?'صحّح هاد الجملة: '+p.example:p.kind==='vocab'&&tier>=4?p.correct:p.prompt;
  var description={grammar:'اختار أو كتب الكلمة الناقصة',vocab:tier>=4?'كتب الجملة الألمانية من الذاكرة':'شنو معنى هاد الجملة؟',reverse:'ترجم هاد العبارة للألمانية',article:'اختار الأداة الصحيحة',order:tier>=4?'كتب الجملة الألمانية بلا كلمات جاهزة':'رتب الكلمات بالترتيب الصحيح',listen:'🔊 سمع الجملة ثم جاوب',write:'كتب الجملة بالألمانية من الذاكرة',error:typed?'اكتب التصحيح الكامل':'شكون فيهم الجملة اللي فيها خطأ؟'}[p.kind];
- var nextRank=medalRank(base),successBadge=record?.ok?'<div class="wrf-level-result">✦ الرتبة ديالك دابا: '+RANKS[nextRank].emoji+' '+RANKS[nextRank].title+(record.bonusXp?' · +'+record.bonusXp+' XP':'')+'</div>':'';
+ var nextRank=medalRank(base);
  var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+(record.ok?(p.kind==='error'&&!typed?'✓ عرفتي الجملة اللي فيها الخطأ!':'✓ برافو، جواب صحيح!'):'↻ راجع الجواب وعاود جرّب')+'</b>'+
- '<p dir="auto">'+safe(p.kind==='error'&&!typed?'✅ '+p.fixed:expectedText)+'</p><small dir="auto">'+safe(p.detail||'')+'</small>'+successBadge+'</div>'+
- '<button type="button" class="wrf-more" style="margin-top:10px!important" data-action="retry">'+(nextRank===4?'↻ امتحن ذاكرتك من جديد':'↻ التحدّي الموالي · '+(nextRank<3?'Level '+(nextRank+1):'💎 الماسي'))+'</button>':'';
+ '<p dir="auto">'+safe(p.kind==='error'&&!typed?'✅ '+p.fixed:expectedText)+'</p><small dir="auto">'+safe(p.detail||'')+'</small></div>'+
+ '<button type="button" class="wrf-more" style="margin-top:10px!important" data-action="retry">'+(nextRank===4?'↻ عاود التمرين':'↻ التحدّي الموالي')+'</button>':'';
  var content='';
  if(isOrder)content=orderMarkup(p,!!record);
  else if(typed){
@@ -390,8 +385,8 @@ function renderPost(p,instance){
  header+
  '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+a[3]+'</span>'+badge+'</div>'+
  '<p class="wrf-question" lang="'+dir+'">'+safe(prompt)+'</p><p class="wrf-sub">'+safe(description)+(p.kind==='article'?' · '+safe(p.subtitle||''):'')+'</p>'+
- '<div class="wrf-challenge-level">'+(tier===4?'💎 MEMORY MASTER · بلا اقتراحات':'LEVEL '+tier+' / 3')+(p.review?' · مراجعة '+(d.history[base]?.attempts||1):'')+'</div>'+
- medalRail(rank)+'</div>'+
+ 
+ '</div>'+
  '<div class="wrf-quiz">'+((p.kind==='listen'&&!record)?'<button type="button" class="wrf-listen-btn" data-action="speak">🔊 سمع الجملة بالألمانية</button>':'')+content+result+'</div>'+
  '<div class="wrf-actions"><button type="button" data-action="like" aria-pressed="'+liked+'" aria-label="'+(liked?'حيد الإعجاب':'أعجبني')+'">'+(liked?'♥':'♡')+'</button>'+
  '<button type="button" data-action="speak" aria-label="سمع النطق بالألمانية">♫</button>'+
