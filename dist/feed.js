@@ -21,7 +21,7 @@ function feedData(){
  structure();
  if(!st.lab.wortiFeed||typeof st.lab.wortiFeed!=='object')st.lab.wortiFeed={};
  var d=st.lab.wortiFeed;
- for(var k of ['answers','likes','saved','awarded','completed','seen','history','reviews','mastery'])
+ for(var k of ['answers','likes','saved','awarded','completed','seen','history','reviews','mastery','rankRewards'])
   if(!d[k]||typeof d[k]!=='object')d[k]={};
  // Transparent migration: old answers are preserved and count as attempts.
  for(var id of Object.keys(d.answers)){
@@ -40,6 +40,11 @@ function feedData(){
    d.mastery[id]={rank:trusted?4:old.ok?1:0,earnedAt:old.ok?Date.parse(old.when)||Date.now():0,diamondAt:trusted?retained:0};
   }
  }
+ // Avoid paying existing XP rewards again when upgrading from the old Feed.
+ for(var id of Object.keys(d.mastery))if(d.rankRewards[id]==null){
+  var rank=Number(d.mastery[id]?.rank||0);
+  d.rankRewards[id]=d.awarded[id]?Math.max(1,rank):0;
+ }
  return d;
 }
 
@@ -54,6 +59,7 @@ function stage(ch){
  return success>=22?3:success>=7?2:1;
 }
 
+var RANK_XP=[0,5,10,15,25];
 var RANKS=[
  {id:0,title:'محاولة',emoji:'↻',short:'تجربة'},
  {id:1,title:'نحاسي',emoji:'🥉',short:'نحاسي'},
@@ -359,7 +365,7 @@ function renderPost(p,instance){
  if(p.kind==='error'&&tier>=4)dir='de';
  var prompt=p.kind==='error'&&typed?'صحّح هاد الجملة: '+p.example:p.kind==='vocab'&&tier>=4?p.correct:p.prompt;
  var description={grammar:'اختار أو كتب الكلمة الناقصة',vocab:tier>=4?'كتب الجملة الألمانية من الذاكرة':'شنو معنى هاد الجملة؟',reverse:'ترجم هاد العبارة للألمانية',article:'اختار الأداة الصحيحة',order:tier>=4?'كتب الجملة الألمانية بلا كلمات جاهزة':'رتب الكلمات بالترتيب الصحيح',listen:'🔊 سمع الجملة ثم جاوب',write:'كتب الجملة بالألمانية من الذاكرة',error:typed?'اكتب التصحيح الكامل':'شكون فيهم الجملة اللي فيها خطأ؟'}[p.kind];
- var nextRank=medalRank(base),successBadge=record?.ok?'<div class="wrf-level-result">✦ الرتبة ديالك دابا: '+RANKS[nextRank].emoji+' '+RANKS[nextRank].title+'</div>':'';
+ var nextRank=medalRank(base),successBadge=record?.ok?'<div class="wrf-level-result">✦ الرتبة ديالك دابا: '+RANKS[nextRank].emoji+' '+RANKS[nextRank].title+(record.bonusXp?' · +'+record.bonusXp+' XP':'')+'</div>':'';
  var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+(record.ok?(p.kind==='error'&&!typed?'✓ عرفتي الجملة اللي فيها الخطأ!':'✓ برافو، جواب صحيح!'):'↻ راجع الجواب وعاود جرّب')+'</b>'+
  '<p dir="auto">'+safe(p.kind==='error'&&!typed?'✅ '+p.fixed:expectedText)+'</p><small dir="auto">'+safe(p.detail||'')+'</small>'+successBadge+'</div>'+
  '<button type="button" class="wrf-more" style="margin-top:10px!important" data-action="retry">'+(nextRank===4?'↻ امتحن ذاكرتك من جديد':'↻ التحدّي الموالي · '+(nextRank<3?'Level '+(nextRank+1):'💎 الماسي'))+'</button>':'';
@@ -422,10 +428,18 @@ function answered(p,choice,ok){
   else if(previous===3&&tier>=4&&genuineRecall&&unassisted)rank=4;
  }
  d.mastery[base]={rank,earnedAt:ok&&rank>previous?now:d.mastery[base]?.earnedAt||0,diamondAt:rank===4?(d.mastery[base]?.diamondAt||now):0};
- var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:genuineRecall,assisted:!unassisted,rank};
+ // Each distinct rank is worth XP once. Old, already-paid progress stays paid.
+ var paid=Math.max(0,Math.min(4,Number(d.rankRewards[base]||0)));
+ if(d.awarded[base]&&paid===0)paid=1;
+ var gained=0;
+ if(ok&&rank>paid){
+  for(var level=paid+1;level<=rank;level++)gained+=RANK_XP[level];
+  d.rankRewards[base]=rank;st.xp+=gained;
+ }
+ var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:genuineRecall,assisted:!unassisted,rank,bonusXp:gained};
  d.answers[p.id]=record;d.answers[base]=record;d.completed[base]=true;
  if(!d.seen[base])d.seen[base]=now;
- if(ok&&!d.awarded[base]){d.awarded[base]=true;st.xp+=5}
+ if(ok&&rank>0)d.awarded[base]=true;
  if(!ok){
   var repeated=(feedRepeatCounts.get(base)||0)+(p.review?1:0);
   feedRepeatCounts.set(base,repeated);
