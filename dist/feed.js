@@ -112,7 +112,7 @@ function renderChapter(){
  feedEligible=filtered();feedCursor=0;
  var c=COURSE[feedChapter-1], t=totalAnswered(feedChapter);
  app.innerHTML='<div class="wrf-shell">'+header('Worti Feed · '+feedChapter)+
- '<div class="wrf-chapterhead"><span class="wrf-kicker">KAPITEL '+feedChapter+' · DEIN FEED</span><h1>'+safe(c[0])+'</h1><p>بوستات قصيرة من هاد الفصل فقط. اختار الجواب، قرا التصحيح، وكمّل Scroll.</p></div>'+
+ '<div class="wrf-chapterhead"><span class="wrf-kicker">KAPITEL '+feedChapter+' · DEIN FEED</span><h1>'+safe(c[0])+'</h1><p>بوستات تعليمية من شخصيات افتراضية، وكل الأسئلة من هاد الفصل فقط. جاوب، قرا التصحيح، وكمّل Scroll.</p></div>'+
  storyStrip(feedChapter)+
  '<div class="wrf-controls"><div class="wrf-pills"><button type="button" data-action="filter" data-filter="all" aria-pressed="'+(feedView==='all')+'">📱 الكل</button><button type="button" data-action="filter" data-filter="new" aria-pressed="'+(feedView==='new')+'">✨ مازال</button><button type="button" data-action="filter" data-filter="saved" aria-pressed="'+(feedView==='saved')+'">🔖 المحفوظات</button></div><span class="wrf-count">✓ '+t.b+' صحيح · '+t.a+' مجاوَب</span></div>'+
  '<div class="wrf-posts" id="wrfPosts" role="feed" aria-label="تمارين الفصل '+feedChapter+'"></div>'+
