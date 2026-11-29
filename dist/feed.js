@@ -176,7 +176,7 @@ function renderPost(p,instance){
  return h;
 }
 function repaint(id){
- document.querySelectorAll('.wrf-post[data-post="'+CSS.escape(id)+'"]').forEach(el=>{
+ document.querySelectorAll('.wrf-post').forEach(el=>{if(el.dataset.post!==id)return;
   var p=feedPool.find(x=>x.id===id);if(p)el.outerHTML=renderPost(p,Number(el.dataset.instance));
  });
  var count=document.querySelector('.wrf-count'),t=totalAnswered(feedChapter);
