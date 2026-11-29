@@ -1,16 +1,18 @@
 {
   "app": "Wortreise · Spektrum Lab",
-  "release": "2026-11-29-worti-smart-feed-v2",
+  "release": "2026-11-29-worti-ranks-v3",
   "branch": "wortreise-v2",
-  "feature": "adaptive-12-chapter-social-practice",
-  "features": [
-    "Spaced review of incorrect posts after 6 other posts; delayed scheduled review after 1, 2, 4, 8 or 14 days following successes",
-    "8 chapter-specific post types: grammar, vocabulary, translation, article, sentence order, writing, listening with TTS, error correction",
-    "Level 1 = usual choices and optional hints; Level 2 = fewer choices and audio transcription; Level 3 = more typed free recall without hints",
-    "Three distinct metrics: observed for 800ms, answered, and correctly recalled in delayed unaided review after >=24 hours"
+  "feature": "independent-post-medals-bronze-silver-gold-diamond-gold",
+  "progression": [
+    "Level 1 correct (guided) => copper/bronze medal, +5 XP",
+    "Level 2 correct (fewer choices) => silver medal, +10 XP",
+    "Level 3 correct (hard challenge) => gold medal, +15 XP",
+    "After gold, no-choices no-hints written Memory Master challenge correct => diamond-gold medal, +25 XP"
   ],
-  "data": "Uses existing st.lab.wortiFeed within wortreise_progress JSONB; no new table",
-  "verification": "Confirm Cloudflare deployment for the latest commit and that feed.js?v=smart2 and feed.css?v=smart2 load",
-  "preserved": "12 Kapitels remain isolated; existing exams, dialogue, Supabase Auth and Wortreise progress untouched",
-  "mode": "deterministic-offline-no-external-ai"
+  "data": "mastery + rankRewards inside existing st.lab.wortiFeed progress JSONB; no additional DB tables",
+  "migration": "Preserve previous completion, likes, saves, error history, XP, and verified delayed recollection. Past correct answers conservatively start as bronze unless delayed unassisted memory mastery already existed. Wrong attempts have no earned medal.",
+  "controls": "XP for each rank per post is once only. Seen and 24-hour delayed-retention metrics remain separate from medals.",
+  "url": "https://wortreise.essalhitoufik133.workers.dev",
+  "verification": "Confirm Cloudflare deployment matches GitHub commit and loads feed.js?v=rank3 and feed.css?v=rank3",
+  "mode": "deterministic-offline"
 }

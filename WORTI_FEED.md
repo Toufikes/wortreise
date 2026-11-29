@@ -90,3 +90,41 @@ existing local storage. No database schema changes or new tables.
 - Reviewed with all 12 chapters, old and new post types, simulated correct
   and incorrect answers, review injection, step-up difficulty, and retained
   after-day recall. Browser/device acceptance testing is still recommended.
+
+## V3 — Four meaningful, independent post medals (29 Nov 2026)
+
+Each post has **three standard challenge levels** and one final optional
+**Memory Master** challenge unlocked after earning Gold:
+
+| Achievement | Requirement | Added XP (only once per post) |
+| --- | --- | ---: |
+| Copper / Bronze (نحاسي) | Correct Level 1 attempt | +5 |
+| Silver (فضي) | Correct Level 2 attempt | +10 |
+| Gold (ذهبي) | Correct Level 3 attempt | +15 |
+| Diamond Gold (ماسي ذهبي) | Correct final Level 4 written response, **without hints or options**, after earning Gold | +25 |
+
+The interface renders a four-medal strip on each post and uses matching
+copper, silver, gold and iridescent diamond-gold borders and badges.
+A wrong answer remains marked as **attempted**, but no medal is awarded;
+previously completed items are migrated conservatively. Highest earned rank
+persists across sessions and is not lost after an incorrect retry.
+
+Each post's next level depends on that post's own earned medal, not on a
+chapter-wide level: Bronze -> Level 2, Silver -> Level 3, Gold -> written
+Memory Master. An already Diamond-Gold item can still be retrained.
+When Gold is reached, the final challenge converts all kinds into typed recall:
+German-to-Darija vocabulary reverses to **Darija -> written German** so the
+answer is not visible in the question; sentence ordering removes the word bank;
+listening requires writing down what was heard; grammar, articles and error
+correction use their relevant typed answers. No suggestion/hint controls exist
+in Memory Master. The independently tracked **delayed recall after >=24 h**
+remains distinct from this immediate diamond-writing achievement.
+
+Persistence: `st.lab.wortiFeed.mastery[postId]` stores the earned rank, while
+`rankRewards[postId]` prevents duplicate XP and preserves previously paid
+XP from the old version. No Supabase migration is required.
+
+This feature was tested by simulating the four consecutive correct challenges,
+retrying after Diamond Gold, unsuccessful attempts, prior progress migration,
+correctness and chapter independence. Physical iPhone visual acceptance should
+still be performed.
