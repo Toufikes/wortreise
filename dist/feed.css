@@ -201,3 +201,137 @@
  .wrf-write-tools button{font-size:12px!important}
  .wrf-stage-tip{font-size:11px}
 }
+
+
+/* === Worti Rank Ladder V3: bronze → silver → gold → diamond-gold === */
+/* Keep unanswered cards neutral and an incorrect attempt visible without
+   pretending that a reward was earned. */
+.wrf-post.wrf-answered.wrf-rank-0{
+ --wrf-rank:#87938a;--wrf-rank-glow:#778b7c1b;
+ border-color:#66736a;background:#182123;
+ box-shadow:0 0 0 1px #8c9a8b1a,0 12px 30px #0004;
+}
+.wrf-post.wrf-answered.wrf-rank-0::before{background:linear-gradient(90deg,#53695d,#a9b8aa,#58695e)}
+.wrf-post.wrf-answered.wrf-rank-0 .wrf-post-top{background:linear-gradient(110deg,#1e2927,#182324)}
+.wrf-post.wrf-answered.wrf-rank-0 .wrf-post-body{background:radial-gradient(circle at 12% 8%,#c7e6ba0d,transparent 55%),linear-gradient(155deg,#202b26,#171f25)}
+.wrf-post.wrf-answered.wrf-rank-0 .wrf-tag{background:#243027;color:#c9dfc7;border-color:#58705d}
+.wrf-post.wrf-answered.wrf-rank-0 .wrf-category{color:#c6d8c1}
+.wrf-post.wrf-answered.wrf-rank-0 .wrf-avatar{border-color:#899b88;box-shadow:none}
+.wrf-complete-label.wrf-attempt-label{color:#cbd7ce!important;background:#28342d;border-color:#7c8b7e;box-shadow:none}
+.wrf-post.wrf-answered.wrf-rank-1{
+ --wrf-rank:#d49a6f;--wrf-rank-ink:#ffd2a8;--wrf-rank-glow:#ca875d27;
+ border-color:#be8a61;background:linear-gradient(150deg,#29221e,#181e22 70%);
+ box-shadow:0 0 0 1px #d9a57d42,0 12px 32px #0004,0 0 34px #b9773c18;
+}
+.wrf-post.wrf-answered.wrf-rank-1::before{background:linear-gradient(90deg,#8a5135,#e6b08a,#f8cf9b,#8b5233)}
+.wrf-post.wrf-answered.wrf-rank-1 .wrf-post-top{background:linear-gradient(120deg,#30251e,#252521 80%);border-bottom:1px solid #c590603d}
+.wrf-post.wrf-answered.wrf-rank-1 .wrf-post-body{background:radial-gradient(circle at 8% 12%,#bd885526,transparent 54%),linear-gradient(155deg,#2e2823,#172023)}
+.wrf-post.wrf-answered.wrf-rank-1 .wrf-tag{background:#3b2b22;border-color:#8e6649;color:#ffcfaa}
+.wrf-post.wrf-answered.wrf-rank-1 .wrf-avatar{border-color:#e9b58e;box-shadow:0 0 0 2px #b4784f26}
+.wrf-post.wrf-answered.wrf-rank-2{
+ --wrf-rank:#c9d9e3;--wrf-rank-ink:#e2effb;--wrf-rank-glow:#9fbfda25;
+ border-color:#aabcc8;background:linear-gradient(145deg,#202b30,#171e23 75%);
+ box-shadow:0 0 0 1px #c4d2df55,0 12px 32px #0004,0 0 34px #a4bed023;
+}
+.wrf-post.wrf-answered.wrf-rank-2::before{background:linear-gradient(90deg,#667985,#d2e0eb,#f9fbff,#83949e)}
+.wrf-post.wrf-answered.wrf-rank-2 .wrf-post-top{background:linear-gradient(120deg,#25343a,#1b252a 80%);border-bottom:1px solid #a7c1d243}
+.wrf-post.wrf-answered.wrf-rank-2 .wrf-post-body{background:radial-gradient(circle at 8% 12%,#b4dae724,transparent 52%),linear-gradient(155deg,#253139,#172024)}
+.wrf-post.wrf-answered.wrf-rank-2 .wrf-tag{background:#26343d;border-color:#7d9aab;color:#e2f1fa}
+.wrf-post.wrf-answered.wrf-rank-2 .wrf-avatar{border-color:#d2e4ef;box-shadow:0 0 0 2px #a6c3d92b}
+.wrf-post.wrf-answered.wrf-rank-3{
+ --wrf-rank:#f3cf66;--wrf-rank-ink:#fff0b1;--wrf-rank-glow:#efbe3d2a;
+ border-color:#e8bd4e;background:linear-gradient(145deg,#2e2a1c,#1a2124 75%);
+ box-shadow:0 0 0 1px #e9bc5350,0 12px 32px #0004,0 0 38px #f0c95123;
+}
+.wrf-post.wrf-answered.wrf-rank-3::before{background:linear-gradient(90deg,#9f7221,#ffd55f,#ffeda9,#bd8f35)}
+.wrf-post.wrf-answered.wrf-rank-3 .wrf-post-top{background:linear-gradient(120deg,#39301b,#25291e 80%);border-bottom:1px solid #e7c46945}
+.wrf-post.wrf-answered.wrf-rank-3 .wrf-post-body{background:radial-gradient(circle at 10% 10%,#f8d65b26,transparent 53%),linear-gradient(155deg,#342e1b,#172022)}
+.wrf-post.wrf-answered.wrf-rank-3 .wrf-tag{background:#3b331f;border-color:#a98335;color:#fff1b1}
+.wrf-post.wrf-answered.wrf-rank-3 .wrf-avatar{border-color:#f9df80;box-shadow:0 0 0 2px #f5d66d2d}
+.wrf-post.wrf-answered.wrf-rank-4{
+ --wrf-rank:#ffeb9b;--wrf-rank-ink:#fff5c8;--wrf-rank-glow:#d4acff48;
+ border:2px solid #ffec9e;background:linear-gradient(145deg,#302e25,#161f27 68%);
+ box-shadow:0 0 0 1px #ffffff9a,0 0 0 3px #e6c66a42,0 14px 45px #0006,0 0 48px #b2c9ff2b,0 0 42px #e9bb5630;
+}
+.wrf-post.wrf-answered.wrf-rank-4::before{
+ height:4px;
+ background:linear-gradient(100deg,#78eafa 0%,#edecff 21%,#fff3a2 45%,#f3b965 67%,#c4afff 88%,#79e9e1 100%);
+ background-size:200% 100%;animation:wrfDiamondGlow 5s linear infinite;
+}
+.wrf-post.wrf-answered.wrf-rank-4 .wrf-post-top{
+ background:linear-gradient(112deg,#353021,#222f35 55%,#2d2834);
+ border-bottom:1px solid #ffdf9b70;
+}
+.wrf-post.wrf-answered.wrf-rank-4 .wrf-post-body{
+ background:radial-gradient(ellipse at 85% 0%,#a0eaff22,transparent 45%),
+ radial-gradient(ellipse at 8% 14%,#ffdb7528,transparent 57%),
+ linear-gradient(145deg,#322c23,#1b2832 80%);
+}
+.wrf-post.wrf-answered.wrf-rank-4 .wrf-tag{background:linear-gradient(110deg,#413726,#2b3741);border-color:#ffeba2;color:#fff3c8}
+.wrf-post.wrf-answered.wrf-rank-4 .wrf-avatar{border-color:#ffef9c;box-shadow:0 0 0 2px #fff3b04d,0 0 24px #b9dfff45}
+.wrf-rank-badge{
+ border:1px solid var(--wrf-rank,#d3e8be)!important;
+ color:var(--wrf-rank-ink,#fbf5de)!important;
+ background:linear-gradient(115deg,#ffffff16,#14141442)!important;
+ box-shadow:inset 0 1px #ffffff25,0 0 12px var(--wrf-rank-glow,#0000);
+ font-size:11px!important;letter-spacing:0!important;
+}
+.wrf-post.wrf-rank-4 .wrf-rank-badge{
+ background:linear-gradient(115deg,#fff5b7,#f3d87f 42%,#c8ebff 80%,#fff6c0)!important;
+ color:#2a230e!important;border-color:#fff9d7!important;font-weight:950!important;
+ box-shadow:0 0 18px #e8dc9d69,0 0 22px #abdff54b!important;
+}
+.wrf-post.wrf-rank-2 .wrf-category{color:#e8f1fa}
+.wrf-post.wrf-rank-1 .wrf-category{color:#f8c89f}
+.wrf-post.wrf-rank-3 .wrf-category,.wrf-post.wrf-rank-4 .wrf-category{color:#fff0ad}
+.wrf-medal-rail{
+ direction:rtl;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:6px;margin-top:15px;padding:8px 7px;
+ border:1px solid #ffffff1b;background:#0e181bd1;
+ border-radius:13px;
+}
+.wrf-medal-cell{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:2px;min-width:0;min-height:42px;border:1px solid #404c48;
+ border-radius:9px;background:#192422;color:#76837c;
+ font:850 10px/1.3 system-ui;
+ opacity:.45;white-space:nowrap;
+}
+.wrf-medal-cell>span:first-child{font-size:19px;line-height:1.15;filter:grayscale(.8)}
+.wrf-medal-cell.is-unlocked{opacity:1;background:linear-gradient(150deg,#ffffff10,#162020)}
+.wrf-medal-cell.is-unlocked>span:first-child{filter:none}
+.wrf-medal-cell.wrf-medal-1.is-unlocked{border-color:#d19a69;color:#f2c397;background:#352922}
+.wrf-medal-cell.wrf-medal-2.is-unlocked{border-color:#bacddc;color:#e2edf5;background:#263238}
+.wrf-medal-cell.wrf-medal-3.is-unlocked{border-color:#f0d06b;color:#fff2b0;background:#3b3222}
+.wrf-medal-cell.wrf-medal-4.is-unlocked{border-color:#fff1a1;color:#fff8d4;background:linear-gradient(120deg,#36301e,#233d44)}
+.wrf-medal-cell.is-current{outline:2px solid currentColor;outline-offset:1px}
+.wrf-medal-summary{
+ direction:rtl;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+ margin:8px 0 20px;
+}
+.wrf-medal-summary>span{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;
+ min-width:0;min-height:42px;padding:7px 4px;border-radius:10px;border:1px solid #485b50;
+ font:800 11px/1.4 system-ui;text-align:center;background:#1d2924;
+}
+.wrf-medal-summary b{font-variant-numeric:tabular-nums;font-size:12px}
+.wrf-summary-1{color:#f2c193!important;border-color:#a9764f!important;background:#2d251f!important}
+.wrf-summary-2{color:#dce8f1!important;border-color:#90a8b4!important;background:#202d33!important}
+.wrf-summary-3{color:#ffe69b!important;border-color:#ba9840!important;background:#322a1e!important}
+.wrf-summary-4{color:#fff3bd!important;border-color:#f5e4a6!important;background:linear-gradient(120deg,#332d1d,#21383b)!important}
+.wrf-level-result{margin-top:9px;color:#fff1b9;font-size:13px;font-weight:900}
+.wrf-post.wrf-rank-1 .wrf-level-result{color:#ffd4af}
+.wrf-post.wrf-rank-2 .wrf-level-result{color:#e0eff9}
+.wrf-post.wrf-rank-4 .wrf-level-result{color:#fff6bb}
+@keyframes wrfDiamondGlow{from{background-position:0% center}to{background-position:200% center}}
+@media(max-width:420px){
+ .wrf-medal-rail{gap:4px;padding:7px 4px}
+ .wrf-medal-cell{font-size:9px;min-height:43px}
+ .wrf-medal-cell>span:first-child{font-size:18px}
+ .wrf-medal-summary{gap:5px}
+ .wrf-medal-summary>span{font-size:10px}
+ .wrf-rank-badge{font-size:10px!important;padding:5px 7px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .wrf-post.wrf-answered.wrf-rank-4::before{animation:none}
+}
