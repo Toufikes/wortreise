@@ -280,8 +280,15 @@ function renderChapter(){
  // Restore progression for older completed posts, with a gap after entering.
  for(var p of feedPool){
   var base=p.id,rank=medalRank(base);
-  if(rank>0&&rank<4&&data.answers[base]&&!data.reviews[base])
-   data.reviews[base]={dueAt:now,duePost:6};
+  if(rank>0&&rank<4&&data.answers[base]){
+   var oldRecord=data.answers[base];
+   if(oldRecord.flowVersion!==5&&!data.mastery[base]?.flowV5Migrated){
+    data.reviews[base]={dueAt:now,duePost:6};
+    data.mastery[base].flowV5Migrated=true;
+   }else if(!data.reviews[base]){
+    data.reviews[base]={dueAt:now,duePost:6};
+   }
+  }
  }
  var c=COURSE[feedChapter-1],t=chapterStats(feedChapter);
  app.innerHTML='<div class="wrf-shell">'+header('Worti Feed · '+feedChapter)+
@@ -361,7 +368,7 @@ function renderPost(p,instance){
  var rank=medalRank(base),tier=record?.level||postTier(p),complete=!!(d.completed[base]||d.answers[base]);
  var liked=!!d.likes[base],saved=!!d.saved[base];
  var titles=['','اختار الجواب الصحيح','كتب الجواب الصحيح','كتب من الذاكرة','سمع وكتب شنو سمعتي'];
- var prompt=tier===1?p.prompt:tier===2?gapTask(p).prompt:tier===3?arabicCue(p):'🎧';
+ var prompt=tier===1&&p.kind==='listen'?'🎧':tier===1?p.prompt:tier===2?gapTask(p).prompt:tier===3?arabicCue(p):'🎧';
  var subtitle=tier===1?'اختار جواب صحيح من الاقتراحات':tier===2?gapTask(p).help:tier===3?'كتب الجملة كاملة بلا اختيارات وبلا صوت':'سمع الجملة الألمانية وكتب شنو سمعتي بلا اقتراحات';
  var lang=tier===4?'ar':tier===1&&['grammar','vocab','article'].includes(p.kind)?'de':tier===2?'de':'ar';
  var correct=expected(p,tier);
@@ -372,7 +379,7 @@ function renderPost(p,instance){
  '<p class="wrf-scroll-notice">↓ '+(rank===4?'وصلتي للماسي الذهبي! كمل السكرول':'كمل السكرول · نفس البوست يرجع من بعد 6 بوستات '+(record.ok?'بتمرين أصعب':'بفرصة مراجعة'))+'</p>':'';
  var body='';
  if(tier===1){
-  body='<div class="wrf-choices" dir="'+(p.kind==='vocab'?'rtl':'ltr')+'">'+visibleOptions(p,tier).map((opt,i)=>{
+  body=(p.kind==='listen'&&!record?'<button type="button" class="wrf-listen-btn" data-action="speak">🔊 سمع واختر الجواب</button>':'')+'<div class="wrf-choices" dir="'+(p.kind==='vocab'?'rtl':'ltr')+'">'+visibleOptions(p,tier).map((opt,i)=>{
    var chosen=record&&record.choice===opt,right=record&&opt===p.correct;
    return '<button type="button" class="wrf-choice'+(right?' wrf-correct':'')+(chosen&&!record.ok?' wrf-wrong':'')+'" data-action="vote" data-ix="'+i+'" '+(record?'disabled':'')+'>'+safe(opt)+'</button>';
   }).join('')+'</div>';
@@ -420,7 +427,7 @@ function answered(p,choice,ok){
  if(d.awarded[base]&&paid===0)paid=1;
  var gained=0;
  if(ok&&rank>paid){for(var lev=paid+1;lev<=rank;lev++)gained+=RANK_XP[lev];d.rankRewards[base]=rank;st.xp+=gained}
- var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:tier>=3,assisted:tier<3,rank,bonusXp:gained};
+ var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:tier>=3,assisted:tier<3,rank,bonusXp:gained,flowVersion:5};
  d.answers[p.id]=record;d.answers[base]=record;d.completed[base]=true;
  if(!d.seen[base])d.seen[base]=now;
  if(ok&&rank>0)d.awarded[base]=true;
