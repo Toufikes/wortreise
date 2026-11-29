@@ -21,7 +21,7 @@ function feedData(){
  structure();
  if(!st.lab.wortiFeed||typeof st.lab.wortiFeed!=='object')st.lab.wortiFeed={};
  var d=st.lab.wortiFeed;
- for(var k of ['answers','likes','saved','awarded','completed','seen','history','reviews'])
+ for(var k of ['answers','likes','saved','awarded','completed','seen','history','reviews','mastery'])
   if(!d[k]||typeof d[k]!=='object')d[k]={};
  // Transparent migration: old answers are preserved and count as attempts.
  for(var id of Object.keys(d.answers)){
@@ -31,6 +31,13 @@ function feedData(){
    var a=d.answers[id],at=Date.parse(a.when)||Date.now();
    d.history[id]={attempts:1,errors:a.ok?0:1,firstAt:at,lastAt:at,lastCorrectAt:a.ok?at:0,delayedStreak:0,retainedAt:0};
    if(!d.reviews[id])d.reviews[id]={dueAt:a.ok?at+DAY_MS:0,duePost:0};
+  }
+  // Migrate prior progress conservatively. Attempts alone earn no medal.
+  // A previously verified delayed, unaided recall may keep diamond mastery.
+  if(d.answers[id]&&!d.mastery[id]){
+   var old=d.answers[id],retained=d.history[id]?.retainedAt||0;
+   var trusted=!!(old.ok&&retained&&old.recall&&!old.assisted);
+   d.mastery[id]={rank:trusted?4:old.ok?1:0,earnedAt:old.ok?Date.parse(old.when)||Date.now():0,diamondAt:trusted?retained:0};
   }
  }
  return d;
@@ -46,6 +53,38 @@ function stage(ch){
  for(var id of Object.keys(d.history))if(id.startsWith(p)&&!id.includes('~')&&d.answers[id]?.ok)success++;
  return success>=22?3:success>=7?2:1;
 }
+
+var RANKS=[
+ {id:0,title:'محاولة',emoji:'↻',short:'تجربة'},
+ {id:1,title:'نحاسي',emoji:'🥉',short:'نحاسي'},
+ {id:2,title:'فضي',emoji:'🥈',short:'فضي'},
+ {id:3,title:'ذهبي',emoji:'🥇',short:'ذهبي'},
+ {id:4,title:'ماسي ذهبي',emoji:'💎',short:'ماسي'}
+];
+function medalRank(p){
+ var x=feedData().mastery[typeof p==='string'?p:origin(p)];
+ var n=typeof x==='number'?x:Number(x?.rank||0);
+ return Number.isFinite(n)?Math.min(4,Math.max(0,n)):0;
+}
+function medalRail(rank){
+ return '<div class="wrf-medal-rail" role="group" aria-label="مراحل إتقان هاد البوست">'+RANKS.slice(1).map(v=>
+ '<span class="wrf-medal-cell wrf-medal-'+v.id+(rank>=v.id?' is-unlocked':'')+(rank===v.id?' is-current':'')+'" title="'+v.title+'">'+
+ '<span aria-hidden="true">'+v.emoji+'</span><span>'+v.short+'</span></span>').join('')+'</div>';
+}
+function medalBadge(rank,completed){
+ var v=RANKS[rank];
+ if(!rank)return completed?'<span class="wrf-activity wrf-complete-label wrf-attempt-label">↻ جاوبتي عليه</span>':'<span class="wrf-activity">✳ تدريب تفاعلي</span>';
+ return '<span class="wrf-activity wrf-complete-label wrf-rank-badge wrf-medal-'+rank+'">'+v.emoji+' '+v.title+'</span>';
+}
+function medalsSummary(ch){
+ var d=feedData(),counts=[0,0,0,0,0],p='wrf:'+ch+':';
+ for(var id of Object.keys(d.mastery)){
+  if(id.startsWith(p)&&!id.includes('~'))counts[medalRank(id)]++;
+ }
+ return '<div class="wrf-medal-summary" aria-label="الرتب اللي ربحتي فهاد الفصل">'+RANKS.slice(1).map(v=>
+ '<span class="wrf-summary-'+v.id+'">'+v.emoji+' '+v.short+' <b>'+counts[v.id]+'</b></span>').join('')+'</div>';
+}
+
 function chapterStats(ch){
  var d=feedData(),prefix='wrf:'+ch+':',viewed=0,attempted=0,remembered=0,due=0,now=Date.now();
  for(var id of Object.keys(d.seen))if(id.startsWith(prefix)&&!id.includes('~'))viewed++;
@@ -61,7 +100,8 @@ function statsHTML(ch){
  '<div><b data-metric="attempted">'+s.attempted+'</b><small>✍️ جاوبتي</small></div>'+
  '<div><b data-metric="remembered">'+s.remembered+'</b><small>🧠 تذكرتي بعد نهار+</small></div>'+
  '<div><b data-metric="due">'+s.due+'</b><small>↻ للمراجعة</small></div></div>'+
- '<p class="wrf-stage-tip">LEVEL '+s.stage+' / 3 · '+(s.stage===1?'بدا بالاختيارات والتلميحات الاختيارية':s.stage===2?'دابا اختيارات أقل وكتابة أكثر':'تحدّي الاسترجاع: كتب من راسك بلا تلميحات')+'</p>';
+ '<p class="wrf-stage-tip">كل بوست عندو رتب خاصة به: نحاسي ← فضي ← ذهبي ← ماسي ذهبي. الماسي كتربحو ملي تكتب بلا اقتراحات وبلا تلميحات.</p>'+
+ medalsSummary(ch);
 }
 function updateStats(){
  var node=document.getElementById('wrfStats');if(!node)return;
@@ -70,6 +110,7 @@ function updateStats(){
   var el=node.querySelector('[data-metric="'+k+'"]');if(el)el.textContent=s[k];
  }
  var ct=document.querySelector('.wrf-count');if(ct)ct.textContent='✓ '+s.attempted+' مجاوَب';
+ var medals=document.querySelector('.wrf-medal-summary');if(medals)medals.outerHTML=medalsSummary(feedChapter);
 }
 function markSeen(root){
  var d=feedData();
@@ -281,11 +322,20 @@ function orderMarkup(p,answered){
  '<div class="wrf-ordertools"><button type="button" data-action="undo">↶ رجع كلمة</button><button type="button" data-action="reset">عاود من الأول</button></div>';
 }
 
-function postTier(p){return p.review?3:stage(feedChapter)}
-function freeRecall(p,tier){
- return p.kind==='write'||(p.kind==='listen'&&tier>=2)||((p.kind==='reverse'||p.kind==='grammar'||p.kind==='article'||p.kind==='error')&&tier>=3);
+function postTier(p){
+ // Every post progresses independently. Three standard levels,
+ // followed by a final, unaided written-memory challenge.
+ if(p.review)return 4;
+ return Math.min(4,medalRank(p)+1);
 }
-function expected(p,tier){return p.kind==='error'&&freeRecall(p,tier)?p.fixed:p.correct}
+function freeRecall(p,tier){
+ return tier>=4||p.kind==='write'||(p.kind==='listen'&&tier>=3);
+}
+function expected(p,tier){
+ if(p.kind==='error'&&freeRecall(p,tier))return p.fixed;
+ if(p.kind==='vocab'&&tier>=4)return p.german||p.correct;
+ return p.correct;
+}
 function visibleOptions(p,tier){
  var opts=p.options||[],limit=tier===1?4:tier===2?3:2;
  if(p.kind==='error')limit=2;
@@ -304,13 +354,15 @@ function hintFor(p,tier){
 
 function renderPost(p,instance){
  var a=AUTHORS[p.kind]||AUTHORS.vocab,d=feedData(),base=origin(p),record=d.answers[p.id],completed=!!(d.completed[base]||d.answers[base]),liked=!!d.likes[base],saved=!!d.saved[base];
- var tier=postTier(p),typed=freeRecall(p,tier),isOrder=p.kind==='order',expectedText=expected(p,tier);
- var dir=['grammar','vocab','article'].includes(p.kind)?'de':'ar';
- var prompt=p.kind==='error'&&typed?'صحّح هاد الجملة: '+p.example:p.prompt;
- var description={grammar:'اختار أو كتب الكلمة الناقصة',vocab:'شنو معنى هاد الجملة؟',reverse:'ترجم هاد العبارة للألمانية',article:'اختار الأداة الصحيحة',order:'رتب الكلمات بالترتيب الصحيح',listen:'🔊 سمع الجملة ثم جاوب',write:'كتب الجملة بالألمانية من الذاكرة',error:typed?'اكتب التصحيح الكامل':'شكون فيهم الجملة اللي فيها خطأ؟'}[p.kind];
+ var rank=medalRank(base),tier=record?.level||postTier(p),typed=freeRecall(p,tier),isOrder=p.kind==='order'&&tier<4,expectedText=expected(p,tier);
+ var dir=['grammar','vocab','article'].includes(p.kind)&&!(p.kind==='vocab'&&tier>=4)?'de':'ar';
+ if(p.kind==='error'&&tier>=4)dir='de';
+ var prompt=p.kind==='error'&&typed?'صحّح هاد الجملة: '+p.example:p.kind==='vocab'&&tier>=4?p.correct:p.prompt;
+ var description={grammar:'اختار أو كتب الكلمة الناقصة',vocab:tier>=4?'كتب الجملة الألمانية من الذاكرة':'شنو معنى هاد الجملة؟',reverse:'ترجم هاد العبارة للألمانية',article:'اختار الأداة الصحيحة',order:tier>=4?'كتب الجملة الألمانية بلا كلمات جاهزة':'رتب الكلمات بالترتيب الصحيح',listen:'🔊 سمع الجملة ثم جاوب',write:'كتب الجملة بالألمانية من الذاكرة',error:typed?'اكتب التصحيح الكامل':'شكون فيهم الجملة اللي فيها خطأ؟'}[p.kind];
+ var nextRank=medalRank(base),successBadge=record?.ok?'<div class="wrf-level-result">✦ الرتبة ديالك دابا: '+RANKS[nextRank].emoji+' '+RANKS[nextRank].title+'</div>':'';
  var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+(record.ok?(p.kind==='error'&&!typed?'✓ عرفتي الجملة اللي فيها الخطأ!':'✓ برافو، جواب صحيح!'):'↻ راجع الجواب وعاود جرّب')+'</b>'+
- '<p dir="auto">'+safe(p.kind==='error'&&!typed?'✅ '+p.fixed:expectedText)+'</p><small dir="auto">'+safe(p.detail||'')+'</small></div>'+
- '<button type="button" class="wrf-more" style="margin-top:10px!important" data-action="retry">↻ عاود هاد التمرين</button>':'';
+ '<p dir="auto">'+safe(p.kind==='error'&&!typed?'✅ '+p.fixed:expectedText)+'</p><small dir="auto">'+safe(p.detail||'')+'</small>'+successBadge+'</div>'+
+ '<button type="button" class="wrf-more" style="margin-top:10px!important" data-action="retry">'+(nextRank===4?'↻ امتحن ذاكرتك من جديد':'↻ التحدّي الموالي · '+(nextRank<3?'Level '+(nextRank+1):'💎 الماسي'))+'</button>':'';
  var content='';
  if(isOrder)content=orderMarkup(p,!!record);
  else if(typed){
@@ -326,17 +378,19 @@ function renderPost(p,instance){
    return '<button type="button" class="wrf-choice'+(correct?' wrf-correct':'')+(selected&&!record.ok?' wrf-wrong':'')+'" data-action="vote" data-ix="'+i+'" '+(record?'disabled':'')+'>'+safe(option)+'</button>';
   }).join('')+'</div>';
  }
- var h='<article class="wrf-post'+(completed?' wrf-answered':'')+(p.review?' wrf-review-post':'')+'" data-post="'+safe(p.id)+'" data-root="'+safe(base)+'" data-instance="'+instance+'" aria-label="تمرين Kapitel '+feedChapter+(completed?' · مجاوب عليه':'')+'">'+
- '<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">'+(p.review?'🧠 REVIEW':'Kapitel '+feedChapter)+'</span></div>'+
- '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+a[3]+'</span>'+(completed?'<span class="wrf-activity wrf-complete-label">✦ مجاوب عليه</span>':'<span class="wrf-activity">✳ تدريب تفاعلي</span>')+'</div>'+
+ var badge=medalBadge(rank,completed);
+ var header='<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">'+(p.review?'🧠 REVIEW':'Kapitel '+feedChapter)+'</span></div>';
+ return '<article class="wrf-post'+(completed?' wrf-answered':'')+' wrf-rank-'+rank+(p.review?' wrf-review-post':'')+'" data-rank="'+rank+'" data-post="'+safe(p.id)+'" data-root="'+safe(base)+'" data-instance="'+instance+'" aria-label="تمرين Kapitel '+feedChapter+' · '+RANKS[rank].title+'">'+
+ header+
+ '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+a[3]+'</span>'+badge+'</div>'+
  '<p class="wrf-question" lang="'+dir+'">'+safe(prompt)+'</p><p class="wrf-sub">'+safe(description)+(p.kind==='article'?' · '+safe(p.subtitle||''):'')+'</p>'+
- '<div class="wrf-challenge-level">LEVEL '+tier+' / 3'+(p.review?' · مراجعة '+(d.history[base]?.attempts||1):'')+'</div></div>'+
+ '<div class="wrf-challenge-level">'+(tier===4?'💎 MEMORY MASTER · بلا اقتراحات':'LEVEL '+tier+' / 3')+(p.review?' · مراجعة '+(d.history[base]?.attempts||1):'')+'</div>'+
+ medalRail(rank)+'</div>'+
  '<div class="wrf-quiz">'+((p.kind==='listen'&&!record)?'<button type="button" class="wrf-listen-btn" data-action="speak">🔊 سمع الجملة بالألمانية</button>':'')+content+result+'</div>'+
  '<div class="wrf-actions"><button type="button" data-action="like" aria-pressed="'+liked+'" aria-label="'+(liked?'حيد الإعجاب':'أعجبني')+'">'+(liked?'♥':'♡')+'</button>'+
  '<button type="button" data-action="speak" aria-label="سمع النطق بالألمانية">♫</button>'+
  '<button type="button" class="wrf-save" data-action="save" aria-pressed="'+saved+'" aria-label="'+(saved?'حيد من المحفوظات':'حفظ البوست')+'">'+(saved?'▣':'▢')+'</button></div>'+
  '<div class="wrf-caption"><b>'+a[0]+'</b> '+a[4]+(p.review?' <span class="wrf-review-caption">· اختبار استرجاع المعلومة</span>':'')+(record?' <span style="color:#d5f57f">· تم التصحيح ✓</span>':'')+'</div></article>';
- return h;
 }
 function repaint(id){
  document.querySelectorAll('.wrf-post').forEach(el=>{
@@ -351,7 +405,7 @@ function repaint(id){
 function answered(p,choice,ok){
  var d=feedData(),base=origin(p),now=Date.now(),old=d.history[base]||null;
  var prevAt=old?.lastAt||0,elapsed=prevAt?now-prevAt:0,h=old||{attempts:0,errors:0,firstAt:now,delayedStreak:0};
- var tier=postTier(p),unassisted=!feedHints.has(p.id),genuineRecall=freeRecall(p,tier);
+ var tier=postTier(p),unassisted=!feedHints.has(p.id),genuineRecall=freeRecall(p,tier),previous=medalRank(base);
  h.attempts=(h.attempts||0)+1;h.lastAt=now;
  if(ok){
   h.lastCorrectAt=now;
@@ -360,10 +414,16 @@ function answered(p,choice,ok){
   }
  }else{h.errors=(h.errors||0)+1;h.delayedStreak=0;h.retainedAt=0}
  d.history[base]=h;
- var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:genuineRecall,assisted:!unassisted};
- d.answers[p.id]=record;
- d.answers[base]=record;
- d.completed[base]=true;
+ var rank=previous;
+ if(ok){
+  if(previous===0&&tier>=1)rank=1;
+  else if(previous===1&&tier>=2)rank=2;
+  else if(previous===2&&tier>=3)rank=3;
+  else if(previous===3&&tier>=4&&genuineRecall&&unassisted)rank=4;
+ }
+ d.mastery[base]={rank,earnedAt:ok&&rank>previous?now:d.mastery[base]?.earnedAt||0,diamondAt:rank===4?(d.mastery[base]?.diamondAt||now):0};
+ var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:genuineRecall,assisted:!unassisted,rank};
+ d.answers[p.id]=record;d.answers[base]=record;d.completed[base]=true;
  if(!d.seen[base])d.seen[base]=now;
  if(ok&&!d.awarded[base]){d.awarded[base]=true;st.xp+=5}
  if(!ok){
@@ -377,7 +437,6 @@ function answered(p,choice,ok){
  }
  feedHints.delete(p.id);feedOrder.delete(p.id);save();repaint(p.id);
 }
-
 function handleSubmit(ev){
  var form=ev.target.closest('.wrf-write-form');if(!form)return;
  ev.preventDefault();
