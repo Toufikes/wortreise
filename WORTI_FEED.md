@@ -1,9 +1,9 @@
-# Worti Feed · Simple Social Practice (V6)
+# Worti Feed · Simple Social Practice (V7)
 
 ## The experience
 Worti Feed is a fictional educational post feed inside **Wortreise**, inspired by a
-social timeline, NOT an external social network. The user selects **Kapitel 1–12**
-and sees only exercises built from the chosen chapter's existing `COURSE`,
+social timeline, NOT an external social network. The user selects a separate **Kapitel 1–12** or **Kapitel 13 — Alle Kapitel**
+and sees exercises built from the existing chapters' `COURSE`,
 `DAYS` and `chapterCards` sources. Each fictional author publishes a
 distinct activity; there is **no mastery rank, medal or level progression**.
 
@@ -58,3 +58,32 @@ unlock a new stage. No in-card Retry or Next-Level control exists.
 `Toufikes/wortreise` is the only project; Cloudflare builds the
 `wortreise-v2` branch using Wrangler. Neither Netlify nor another Supabase
 project is needed for the feed.
+
+## Kapitel 13 — Alle Kapitel (V7)
+
+- A 13th story bubble and a full-width card under the 12 Kapitel cards
+  opens **Kapitel 13 · المراجعة الشاملة · Alle Kapitel**.
+- Kapitel 13 is a **view** that mixes the original 12 source pools; no
+  duplicate cards or new `wrf:13:` IDs are created. The existing post
+  IDs retain their chapter, type, author, completed state, saved status
+  and XP history. A post answered inside Kapitel 13 is therefore also
+  marked completed when visiting its original chapter.
+- The app mixes 6,073 existing post IDs (at time of release) from all
+  12 chapters. A new visit creates a new random seed. The chapter order
+  is randomized in successive 12-chapter bags, ensuring that every
+  source Kapitel appears in the first 12 posts (before inserting reviews).
+  Content within each bag is randomized, too.
+- Every card displays `Kapitel N` of its real source (1–12), rather
+  than falsely displaying Kapitel 13 as the underlying material.
+- The combined view supports all eight post formats, existing filters
+  (all, unanswered, saved), aggregate view/answer/review counters,
+  German audio, feedback, and the existing spaced review rules. The
+  **🔀 خلط جديد** control reshuffles the mixed feed when requested.
+- Completed posts remain gold-trimmed, without achievement ranks,
+  medals, or level mechanics. All history stays in the same Wortreise
+  progress snapshot in Supabase; no migration or new project is needed.
+
+Tested: exact union of 12 source chapter pools, uniqueness of the 6,073
+original IDs, distinct chapter coverage in the first 12 positions, mixed
+posts showing their source labels, aggregate statistics, +5 XP once,
+and answers/reviews shared between Kapitel 13 and the original Kapitel.

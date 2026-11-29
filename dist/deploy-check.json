@@ -1,17 +1,20 @@
 {
   "app": "Wortreise · Spektrum Lab",
-  "release": "2026-11-29-worti-feed-simple-posts-v6b",
+  "release": "2026-11-29-worti-feed-mixed-kapitel13-v7",
   "branch": "wortreise-v2",
-  "feature": "no-ranks-author-specific-posts-original-wortreise-design",
-  "changes": [
-    "Remove rank progression, medals, level indicators and repeat-for-promotion",
-    "Eight exercises across fictional author personas",
-    "Original dark/lime card UI with understated answered border",
-    "Same-chapter posts with instant feedback and +5 XP once per new correctly answered post",
-    "Retain optional wrong-answer reviews and next-day spaced practice",
-    "Preserve user history, previous XP, likes and saves"
+  "feature": "kapitel13-random-all-chapters",
+  "description": "Kapitel 13 mixes the existing post pools of chapters 1–12 into a balanced random scrolling feed without new IDs or ranks",
+  "chapter13": {
+    "countSourceChapters": 12,
+    "totalPostsAtRelease": 6073,
+    "firstTwelve": "Every source chapter represented once before reviews",
+    "shuffle": "New random seed on entering or pressing خلط جديد",
+    "sourceLabels": "Each card keeps its actual Kapitel 1–12 label"
+  },
+  "progress": "Original post IDs, answers, likes, saves, XP, spaced-review data and Supabase schema unchanged",
+  "assets": [
+    "feed.js?v=mix13v7",
+    "feed.css?v=mix13v7"
   ],
-  "data": "Existing st.lab.wortiFeed in Wortreise Supabase progress JSONB; no migration or new resources",
-  "verification": "Cloudflare latest commit includes six-day-review safe migration and loads feed.js?v=posts6b and feed.css?v=posts6b",
   "url": "https://wortreise.essalhitoufik133.workers.dev"
 }
