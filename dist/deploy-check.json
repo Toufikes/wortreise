@@ -1,10 +1,16 @@
 {
-  "app": "Wortreise V2",
-  "release": "2026-11-29-worti-feed-v1",
+  "app": "Wortreise · Spektrum Lab",
+  "release": "2026-11-29-worti-smart-feed-v2",
   "branch": "wortreise-v2",
-  "feature": "Worti-Feed-12-chapter-isolated-social-practice",
-  "content": "Social card feed with grammar, vocabulary, reverse translation, articles and ordering; virtual educator profiles, local/Supabase progress, XP one-time, simulated likes and bookmarks, infinite scrolling.",
-  "preserved": "Existing 12-chapter drills, chapter exams, conversation studio, styles, Supabase auth and user progress.",
-  "verification": "Confirm this marker on Cloudflare and that /feed.js and /feed.css load on the same deployment.",
-  "mode": "scripted-offline-no-AI"
+  "feature": "adaptive-12-chapter-social-practice",
+  "features": [
+    "Spaced review of incorrect posts after 6 other posts; delayed scheduled review after 1, 2, 4, 8 or 14 days following successes",
+    "8 chapter-specific post types: grammar, vocabulary, translation, article, sentence order, writing, listening with TTS, error correction",
+    "Level 1 = usual choices and optional hints; Level 2 = fewer choices and audio transcription; Level 3 = more typed free recall without hints",
+    "Three distinct metrics: observed for 800ms, answered, and correctly recalled in delayed unaided review after >=24 hours"
+  ],
+  "data": "Uses existing st.lab.wortiFeed within wortreise_progress JSONB; no new table",
+  "verification": "Confirm Cloudflare deployment for the latest commit and that feed.js?v=smart2 and feed.css?v=smart2 load",
+  "preserved": "12 Kapitels remain isolated; existing exams, dialogue, Supabase Auth and Wortreise progress untouched",
+  "mode": "deterministic-offline-no-external-ai"
 }

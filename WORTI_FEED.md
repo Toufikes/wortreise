@@ -59,3 +59,34 @@ existing local storage. No database schema changes or new tables.
 - No real users' social posts. Repetition begins after completing the
   exercise pool for the selected chapter.
 - Plain browser speech synthesis depends on the device's German voice.
+
+## V2 — Spaced practice and adaptive learning (29 Nov 2026)
+
+- Added original chapter-derived writing-from-memory, German speech-synthesis
+  listening and grammar-error-spotting posts. All prompts, corrections and
+  distractors remain scoped to the selected chapter.
+- The Smart Feed reinserts mistakes after six subsequently rendered posts; after
+  repeated failures it postpones the next attempt by 10 minutes. Successful
+  attempts schedule a delayed review, with intervals of approximately 1, 2,
+  4, 8 and 14 days (capped). A new session restores pending reviews.
+- Every post has one of three difficulty levels calculated from the number
+  of distinct correct exercises in its own chapter: level 1 until 7,
+  level 2 from 7, level 3 from 22. Harder levels reduce choices and ask
+  users to type answers with fewer/no hints. Delayed reviews require active
+  written recall wherever the chapter data allows it.
+- Three distinct metrics per chapter: **viewed** requires >=800 ms visible
+  with >=50% of post in viewport (answering also counts as viewed);
+  **answered** counts unique posts attempted; **remembered** counts only
+  correct, unaided, free-recall reviews at least 24 hours after a prior
+  attempt. A short same-session correct answer never counts as long-term
+  recall. This is a behavioral proxy, not a validated memory assessment.
+- New progress fields in existing `st.lab.wortiFeed`: `seen`, `history`,
+  `reviews`. Existing answers, likes, bookmarks, gold-completed markers
+  and XP are migrated/preserved. No Supabase schema change.
+- Listening uses the browser's German speech synthesis; voice quality and
+  availability vary by device. Typed answers use conservative exact-match
+  checking after whitespace/punctuation normalization, so valid alternative
+  phrasing may require manual review.
+- Reviewed with all 12 chapters, old and new post types, simulated correct
+  and incorrect answers, review injection, step-up difficulty, and retained
+  after-day recall. Browser/device acceptance testing is still recommended.
