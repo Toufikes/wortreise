@@ -273,75 +273,63 @@ function orderMarkup(p,answered){
  '<div class="wrf-ordertools"><button type="button" data-action="undo">↶ رجع كلمة</button><button type="button" data-action="reset">عاود من الأول</button></div>';
 }
 
-function postTier(p){return Math.min(4,medalRank(p)+1)}
 function targetGerman(p){return String(p.german||p.fixed||p.correct||'').trim()}
-function arabicCue(p){
- if(p.kind==='vocab')return p.correct;
- if(['reverse','write','order'].includes(p.kind))return p.prompt;
- if(p.kind==='article')return 'كتب الاسم مع الأداة الصحيحة: '+(p.subtitle||p.prompt);
- if(p.kind==='error')return 'صحّح هاد الجملة: '+(p.example||p.correct);
- if(p.kind==='grammar')return 'كتب الجملة كاملة: '+p.prompt.replace('___','…');
- var detail=String(p.detail||''),i=detail.indexOf(' = ');
- return i>=0?detail.slice(i+3):'تذكر الجملة الألمانية اللي تعلمتيها فهاد الفصل';
+function isAnswerCorrect(p,value){
+ return cleanAnswer(value).toLocaleLowerCase('de-DE')===cleanAnswer(p.correct).toLocaleLowerCase('de-DE');
 }
-function gapTask(p){
- if(p.kind==='grammar'&&p.prompt.includes('___'))return {prompt:p.prompt,answer:p.correct,help:'كمل الفراغ بالكتابة'};
- if(p.kind==='article')return {prompt:'___ '+p.prompt,answer:p.correct,help:'كتب أداة التعريف'};
- var text=targetGerman(p),w=text.split(/\s+/);
- if(w.length<2)return {prompt:arabicCue(p),answer:text,help:'كتب الجواب بالألمانية'};
- var last=w[w.length-1],answer=last.replace(/[.!?;,،؛]+$/g,''),punct=last.slice(answer.length);
- if(!answer)return {prompt:arabicCue(p),answer:text,help:'كتب الجواب بالألمانية'};
- return {prompt:w.slice(0,-1).join(' ')+' ___'+punct,answer,help:'كتب الكلمة الناقصة'};
+function labelFor(p){
+ return {grammar:'كمّل الفراغ',vocab:'شنو معنى هاد العبارة؟',reverse:'ترجم للّألمانية',article:'اختار الأداة الصحيحة',order:'رتب الكلمات',listen:'اسمع وكتب',write:'كتب من الذاكرة',error:'لقَى الجملة اللي فيها الخطأ'}[p.kind]||'تمرين';
 }
-function freeRecall(p,tier){return tier>=3}
-function expected(p,tier){return tier===1?p.correct:tier===2?gapTask(p).answer:targetGerman(p)}
-function visibleOptions(p,tier){
- if(tier!==1)return [];
- if(p.options&&p.options.length>=2)return p.options.slice();
- var pool=feedPool.filter(q=>q.ch===p.ch&&q.id!==origin(p));
- var extras=[...new Set(pool.map(x=>x.german||x.fixed||x.correct).filter(x=>x&&x!==p.correct&&/[a-zA-ZÄÖÜäöüß]/.test(x)))];
- return ordered([p.correct,...ordered(extras,'wrf-others:'+p.id).slice(0,3)],'wrf-choice:'+p.id);
-}
-function isAnswerCorrect(p,text,tier){
- return cleanAnswer(text).toLocaleLowerCase('de-DE')===cleanAnswer(expected(p,tier)).toLocaleLowerCase('de-DE');
-}
-function hintFor(p,tier){return 'هادي مرحلة بلا اختيارات، حاول تسترجع الكلمة اللي ناقصة'}
 function renderPost(p,instance){
- var d=feedData(),base=origin(p),a=AUTHORS[p.kind]||AUTHORS.vocab,record=d.answers[p.id];
- var rank=medalRank(base),tier=record?.level||postTier(p),complete=!!(d.completed[base]||d.answers[base]);
- var liked=!!d.likes[base],saved=!!d.saved[base];
- var titles=['','اختار الجواب الصحيح','كتب الجواب الصحيح','كتب من الذاكرة','سمع وكتب شنو سمعتي'];
- var prompt=tier===1&&p.kind==='listen'?'🎧':tier===1?p.prompt:tier===2?gapTask(p).prompt:tier===3?arabicCue(p):'🎧';
- var subtitle=tier===1?'اختار جواب صحيح من الاقتراحات':tier===2?gapTask(p).help:tier===3?'كتب الجملة كاملة بلا اختيارات وبلا صوت':'سمع الجملة الألمانية وكتب شنو سمعتي بلا اقتراحات';
- var lang=tier===4?'ar':tier===1&&['grammar','vocab','article'].includes(p.kind)?'de':tier===2?'de':'ar';
- var correct=expected(p,tier);
+ var d=feedData(),base=origin(p),a=AUTHORS[p.kind]||AUTHORS.vocab;
+ var record=d.answers[p.id],completed=!!d.completed[base],liked=!!d.likes[base],saved=!!d.saved[base];
+ var kind=p.kind,choice=['grammar','vocab','reverse','article','error'].includes(kind);
+ var order=kind==='order',typing=kind==='listen'||kind==='write';
+ var prompt=kind==='listen'?'🎧':kind==='error'?'شكون هي الجملة اللي فيها الخطأ؟':p.prompt;
+ var promptLang=kind==='listen'||kind==='reverse'||kind==='write'||kind==='order'||kind==='error'?'ar':'de';
+ var instruction={
+  grammar:'اختار الكلمة اللي كتكمل الجملة الألمانية',
+  vocab:'شنو المعنى الصحيح بالدارجة؟',
+  reverse:'اختار العبارة الصحيحة بالألمانية',
+  article:'اختار der أو die أو das',
+  order:'رتب الكلمات باش تركب جملة ألمانية صحيحة',
+  listen:'سمع النطق الألماني، ومن بعد اكتب الجملة اللي سمعتي',
+  write:'كتب الجملة بالألمانية من الذاكرة بلا اقتراحات',
+  error:'اختار الجملة الغلط، ومن بعد شوف التصحيح'
+ }[kind]||'جاوب على التمرين';
+ var answer=kind==='error'?p.fixed:p.correct;
  var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+
- (record.ok?'✓ صحيح · '+RANKS[rank].emoji+' '+RANKS[rank].title:'↻ محاولة مسجلة · راجع التصحيح')+
- (record.bonusXp?' · +'+record.bonusXp+' XP':'')+'</b><p dir="auto">'+safe(correct)+'</p>'+
- '<small dir="auto">'+safe(p.kind==='error'&&tier===1?'الصحيح: '+p.fixed:p.detail||'')+'</small></div>'+
- '<p class="wrf-scroll-notice">↓ '+(rank===4?'وصلتي للماسي الذهبي! كمل السكرول':'كمل السكرول · نفس البوست يرجع من بعد 6 بوستات '+(record.ok?'بتمرين أصعب':'بفرصة مراجعة'))+'</p>':'';
- var body='';
- if(tier===1){
-  body=(p.kind==='listen'&&!record?'<button type="button" class="wrf-listen-btn" data-action="speak">🔊 سمع واختر الجواب</button>':'')+'<div class="wrf-choices" dir="'+(p.kind==='vocab'?'rtl':'ltr')+'">'+visibleOptions(p,tier).map((opt,i)=>{
-   var chosen=record&&record.choice===opt,right=record&&opt===p.correct;
-   return '<button type="button" class="wrf-choice'+(right?' wrf-correct':'')+(chosen&&!record.ok?' wrf-wrong':'')+'" data-action="vote" data-ix="'+i+'" '+(record?'disabled':'')+'>'+safe(opt)+'</button>';
+ (record.ok?'✓ برافو! جواب صحيح':'↻ ماشي هاد الجواب · شوف التصحيح')+
+ (record.bonusXp?' · +'+record.bonusXp+' XP':'')+'</b>'+
+ '<p dir="auto">'+safe(answer)+'</p><small dir="auto">'+safe(p.detail||'')+'</small></div>':'';
+ var task='';
+ if(choice){
+  var options=p.options||[];
+  task='<div class="wrf-choices" dir="'+(kind==='vocab'?'rtl':'ltr')+'">'+options.map((v,i)=>{
+   var correct=record&&v===p.correct,wrong=record&&!record.ok&&v===record.choice;
+   return '<button type="button" class="wrf-choice'+(correct?' wrf-correct':'')+(wrong?' wrf-wrong':'')+'" data-action="vote" data-ix="'+i+'" '+(record?'disabled':'')+'>'+safe(v)+'</button>';
   }).join('')+'</div>';
- }else{
-  body=(tier===4&&!record?'<button type="button" class="wrf-listen-btn" data-action="speak">🔊 شغّل الجملة بالألمانية</button>':'')+
-  '<form class="wrf-write-form" autocomplete="off"><label for="wrf-input-'+instance+'">'+(tier===4?'كتب بالضبط شنو سمعتي':tier===3?'كتب الجملة كاملة من الذاكرة':'كتب الكلمة الناقصة')+'</label>'+
-  '<input id="wrf-input-'+instance+'" name="wrAnswer" lang="de" dir="ltr" type="text" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="180" placeholder="'+(tier===4?'Was hast du gehört?':'Schreib deine Antwort …')+'" required '+(record?'disabled':'')+' />'+
-  (!record?'<div class="wrf-write-tools"><span>'+(tier===2?'✍️ بلا اقتراحات':tier===3?'🧠 من الذاكرة · بلا تلميحة':'🎧 غير الصوت والكتابة')+'</span><button type="submit" class="wrf-submit">تحقق من الجواب ✓</button></div>':'')+'</form>';
+ }else if(order)task=orderMarkup(p,!!record);
+ else if(typing){
+  task=(kind==='listen'&&!record?'<button type="button" class="wrf-listen-btn" data-action="speak">🔊 اضغط وسمع بالألمانية</button>':'')+
+  '<form class="wrf-write-form" autocomplete="off"><label for="wrf-input-'+instance+'">'+
+  (kind==='listen'?'اكتب شنو سمعتي بالألمانية':'كتب الجملة الألمانية من الذاكرة')+'</label>'+
+  '<input id="wrf-input-'+instance+'" name="wrAnswer" lang="de" dir="ltr" type="text" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="180" placeholder="'+(kind==='listen'?'Was hast du gehört?':'Schreib den Satz …')+'" '+(record?'disabled':'required')+' />'+
+  (!record?'<div class="wrf-write-tools"><span>'+(kind==='listen'?'🎧 سمع وكتب':'🧠 استرجع من الذاكرة')+'</span><button type="submit" class="wrf-submit">تأكد من الجواب ✓</button></div>':'')+
+  '</form>';
  }
- return '<article class="wrf-post'+(complete?' wrf-answered':'')+' wrf-rank-'+rank+(p.review?' wrf-review-post':'')+'" data-post="'+safe(p.id)+'" data-root="'+safe(base)+'" data-instance="'+instance+'" data-tier="'+tier+'" aria-label="تمرين Kapitel '+feedChapter+' '+titles[tier]+'">'+
- '<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">'+(p.review?'↻ رجع للـFeed':'Kapitel '+feedChapter)+'</span></div>'+
- '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+titles[tier]+'</span>'+medalBadge(rank,complete)+'</div>'+
- '<p class="wrf-question" lang="'+lang+'">'+safe(prompt)+'</p><p class="wrf-sub">'+safe(subtitle)+'</p>'+
- '<span class="wrf-mode-pill">مرحلة '+tier+' / 4 · '+(['','اختيارات','كتابة','ذاكرة','استماع'][tier])+'</span></div>'+
- '<div class="wrf-quiz">'+body+result+'</div>'+
+ // No rank, level, medals or progress ladder. Only a discreet answered flag.
+ var status=record?'<span class="wrf-activity wrf-complete-label">✓ مجاوب عليه</span>':'<span class="wrf-activity">✳ تدريب تفاعلي</span>';
+ var permitAudio=kind==='vocab'||kind==='listen'||!!record;
+ return '<article class="wrf-post'+(completed?' wrf-answered':'')+(p.review?' wrf-review-post':'')+'" data-post="'+safe(p.id)+'" data-root="'+safe(base)+'" data-instance="'+instance+'" aria-label="تمرين Kapitel '+feedChapter+' · '+safe(labelFor(p))+'">'+
+ '<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">'+(p.review?'↻ مراجعة':'Kapitel '+feedChapter)+'</span></div>'+
+ '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+safe(a[3])+'</span>'+status+'</div>'+
+ '<p class="wrf-question" lang="'+promptLang+'">'+safe(prompt)+'</p><p class="wrf-sub">'+safe(instruction)+'</p></div>'+
+ '<div class="wrf-quiz">'+task+result+'</div>'+
  '<div class="wrf-actions"><button type="button" data-action="like" aria-pressed="'+liked+'" aria-label="'+(liked?'حيد الإعجاب':'أعجبني')+'">'+(liked?'♥':'♡')+'</button>'+
- ((tier===4||!!record)?'<button type="button" data-action="speak" aria-label="سمع النطق بالألمانية">♫</button>':'')+
+ (permitAudio?'<button type="button" data-action="speak" aria-label="سمع النطق بالألمانية">♫</button>':'')+
  '<button type="button" class="wrf-save" data-action="save" aria-pressed="'+saved+'" aria-label="'+(saved?'حيد من المحفوظات':'حفظ البوست')+'">'+(saved?'▣':'▢')+'</button></div>'+
- '<div class="wrf-caption"><b>'+a[0]+'</b> '+(record?'تم التصحيح ✓ · كمل Scroll':'كل ظهور عندو تدريب مختلف')+'</div></article>';
+ '<div class="wrf-caption"><b>'+a[0]+'</b> '+a[4]+(record?' <span style="color:#dbffa2">· تم التصحيح ✓</span>':'')+'</div></article>';
 }
 function repaint(id){
  document.querySelectorAll('.wrf-post').forEach(el=>{
@@ -354,36 +342,37 @@ function repaint(id){
  watchNewPosts();updateStats();
 }
 function answered(p,choice,ok){
- var d=feedData(),base=origin(p),now=Date.now(),old=d.history[base]||null;
- if(d.answers[p.id])return; // One answer per appearance. No in-place promotion.
- var elapsed=old?.lastAt?now-old.lastAt:0,h=old||{attempts:0,errors:0,firstAt:now,delayedStreak:0};
- var tier=postTier(p),previous=medalRank(base);
+ var d=feedData(),base=origin(p),now=Date.now();
+ if(d.answers[p.id])return;
+ var old=d.history[base]||null,elapsed=old?.lastAt?now-old.lastAt:0;
+ var h=old||{attempts:0,errors:0,firstAt:now,delayedStreak:0};
  h.attempts=(h.attempts||0)+1;h.lastAt=now;
  if(ok){
   h.lastCorrectAt=now;
-  if(elapsed>=DAY_MS&&p.review&&tier>=3){h.retainedAt=now;h.delayedStreak=Math.min(6,(h.delayedStreak||0)+1)}
+  if(elapsed>=DAY_MS&&p.review&&['listen','write'].includes(p.kind)){
+   h.retainedAt=now;h.delayedStreak=Math.min(6,(h.delayedStreak||0)+1);
+  }
  }else{h.errors=(h.errors||0)+1;h.delayedStreak=0;h.retainedAt=0}
  d.history[base]=h;
- var rank=ok?Math.min(4,previous+1):previous;
- d.mastery[base]={rank,earnedAt:ok&&rank>previous?now:d.mastery[base]?.earnedAt||0,diamondAt:rank===4?(d.mastery[base]?.diamondAt||now):0};
- var paid=Math.max(0,Math.min(4,Number(d.rankRewards[base]||0)));
- if(d.awarded[base]&&paid===0)paid=1;
- var gained=0;
- if(ok&&rank>paid){for(var lev=paid+1;lev<=rank;lev++)gained+=RANK_XP[lev];d.rankRewards[base]=rank;st.xp+=gained}
- var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:tier>=3,assisted:tier<3,rank,bonusXp:gained,flowVersion:5};
+ var gained=ok&&!d.awarded[base]?5:0;
+ if(gained){d.awarded[base]=true;st.xp+=gained}
+ var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),mode:p.kind,bonusXp:gained,flowVersion:6};
  d.answers[p.id]=record;d.answers[base]=record;d.completed[base]=true;
  if(!d.seen[base])d.seen[base]=now;
- if(ok&&rank>0)d.awarded[base]=true;
+ // Only real mistakes are repeated in the current scrolling session.
+ // Correct answers may return tomorrow as spaced review, not as levels.
  var card=[...document.querySelectorAll('.wrf-post')].find(el=>el.dataset.post===p.id);
  var position=card?Number(card.dataset.instance):feedRendered-1;
- var nextAt=Math.max(feedRendered,position+7);
- if(rank===4&&ok)d.reviews[base]={dueAt:now+DAY_MS,duePost:0};
- else{
-  var errors=(feedRepeatCounts.get(base)||0)+(p.review?1:0);feedRepeatCounts.set(base,errors);
-  d.reviews[base]={dueAt:!ok&&errors>=3?now+600000:now,duePost:nextAt};
+ if(!Number.isFinite(position)||position<0)position=feedRendered-1;
+ var nextSlot=Math.max(feedRendered,position+7);
+ if(ok){
+  var interval=DAY_MS*Math.min(14,h.delayedStreak?Math.pow(2,h.delayedStreak):1);
+  d.reviews[base]={dueAt:now+interval,duePost:0};
+ }else{
+  d.reviews[base]={dueAt:h.errors>=3?now+600000:now,duePost:nextSlot};
   feedReviewShown.delete(base);
  }
- feedHints.delete(p.id);feedOrder.delete(p.id);save();repaint(p.id);
+ feedOrder.delete(p.id);save();repaint(p.id);
 }
 function handleSubmit(ev){
  var form=ev.target.closest('.wrf-write-form');if(!form)return;
@@ -392,9 +381,8 @@ function handleSubmit(ev){
  var p=feedPostById.get(card.dataset.post);if(!p||feedData().answers[p.id])return;
  var answer=form.elements.namedItem('wrAnswer')?.value||'';
  if(!cleanAnswer(answer))return;
- answered(p,answer,isAnswerCorrect(p,answer,postTier(p)));
+ answered(p,answer,isAnswerCorrect(p,answer));
 }
-
 function handleClick(ev){
  var btn=ev.target.closest('[data-action]');if(!btn||!app.contains(btn))return;
  var action=btn.dataset.action;
@@ -410,14 +398,27 @@ function handleClick(ev){
  var d=feedData(),base=origin(p);
  if(action==='like'){d.likes[base]=!d.likes[base];save();repaint(p.id);return}
  if(action==='save'){d.saved[base]=!d.saved[base];save();repaint(p.id);return}
- if(action==='speak'){speak(targetGerman(p));return}
- // No retry; each card is locked after one submitted answer.
- if(d.answers[p.id])return;
+ if(action==='speak'){speak(p.german||p.fixed||p.correct);return}
+ if(d.answers[p.id])return; // No second submission for this appearance.
  if(action==='vote'){
-  var options=visibleOptions(p,postTier(p)),i=Number(btn.dataset.ix);
-  if(!Number.isInteger(i)||i<0||i>=options.length)return;
-  var v=options[i];answered(p,v,isAnswerCorrect(p,v,1));return;
+  if(!Array.isArray(p.options))return;
+  var index=Number(btn.dataset.ix);
+  if(!Number.isInteger(index)||index<0||index>=p.options.length)return;
+  var value=p.options[index];answered(p,value,isAnswerCorrect(p,value));return;
  }
+ if(p.kind!=='order')return;
+ var selections=feedOrder.get(p.id)||[];
+ if(action==='reset')selections=[];
+ else if(action==='undo')selections=selections.slice(0,-1);
+ else if(action==='token'){
+  var ix=Number(btn.dataset.ix);
+  if(!Number.isInteger(ix)||ix<0||ix>=p.tokens.length||selections.includes(ix))return;
+  selections=selections.concat([ix]);
+  if(selections.length===p.tokens.length){
+   var sentence=selections.map(i=>p.tokens[i]).join(' ');
+   answered(p,sentence,isAnswerCorrect(p,sentence));return;
+  }
+ }else return;
+ feedOrder.set(p.id,selections);repaint(p.id);
 }
-
 })();
