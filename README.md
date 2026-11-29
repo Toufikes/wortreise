@@ -1,33 +1,35 @@
-# Wortreise — Spektrum Lab
+# Wortreise · Spektrum Lab
 
-**Migration status: partial.** The original frontend files of the published app are not available through connected sources. **This repository does not yet contain the complete live application's code.**
+An independent German learning app based on the user's **Spektrum Deutsch A1+** study plan. This repository hosts **Wortreise only**; it must never be reused for a portfolio, finance app, GRAMMO, or another project.
 
-Live URL: https://wortreise-toufik-a1.dear-goby-7706.chatgpt.site
+## Architecture (Cloudflare-only)
+- **Source:** `Toufikes/wortreise`. Both `main` and `wortreise-v2` should contain the same current Wortreise code.
+- **Production hosting:** Cloudflare Worker `wortreise`, using static assets in `dist/`.
+- **Automatic production builds:** Cloudflare's connected GitHub integration watches `wortreise-v2`; deploy command: `npx wrangler deploy`.
+- **Database and authentication:** independent Supabase project `wortreise` (`newlviixdgxlkffpsmua`).
+- **Local dev:** files in `dist/` are plain HTML/CSS/JS. `wrangler.jsonc` controls Cloudflare deployment.
 
-## Confirmed requirements of the existing app
+## Learning features
+- Twelve chapters, with vocabulary/expressions exercises and chapter assessment.
+- Dedicated guided conversation studio: 95 book-aligned topics, 380 scripted prompts, suggested responses with hide/show and limited rule-based grammar hints; **no AI inference**.
+- Existing account, progress, PDF, pronunciation and mobile features remain in source.
+- The dark-and-lime Wortreise theme is `dist/wortreise-theme.css` (renamed from the historical filename without CSS changes).
 
-- Spektrum Deutsch A1+, Kapitel 1–12.
-- Each chapter contains only **المفردات والمعنى** and **اختبار الفصل**.
-- Four practice modes for the same vocabulary: choose Darija meaning; choose German sentence; arrange words; write from memory.
-- No fixed 20-card limit. Last reported: **1,095 cards**, including 88 in Kapitel 8. Book-page completeness has **not** been verified.
-- Original `Kleiner Abschlusstest` per chapter (20 points); PDF export of questions and written answers for correction.
-- Moroccan Darija is the default interface language, German optional; account and settings remain separate from training.
-- Do not reintroduce the old removed sections.
+## Deploying to Cloudflare
+The hosting config is `wrangler.jsonc`; do **not** create a `netlify.toml` or publish this repository to Netlify.
 
-## Verified backend
+Cloudflare's Git integration is currently configured to build the `wortreise-v2` branch. Changes pushed to `main` alone are **not** a substitute for the configured production branch.
 
-Supabase project: `wortreise` (`newlviixdgxlkffpsmua`), URL: `https://newlviixdgxlkffpsmua.supabase.co`.
+Manual local deploy (only when authenticated to the correct Cloudflare account):
+```bash
+npx wrangler deploy
+```
 
-Existing table: `public.wortreise_progress` (`user_id` UUID PK, `progress` JSONB, `revision` bigint; RLS enabled).
+No other app should use this Cloudflare Worker, GitHub repository or Supabase project. For another app, create separate resources across all three platforms.
 
-`src/lib/database.types.ts` contains **TypeScript definitions generated from the existing Supabase project**; it does **not** include records or credentials.
+## Migration and safety notes
+The GitHub repo is a static source export, not necessarily a complete copy of all publisher-owned media/book materials present in older ChatGPT-hosted versions. Do not replace or delete stored user data when deploying.
 
-## Next step to complete migration
+The GitHub legacy branch `design/portfolio-v2-lime` was historically used to deploy the old Wortreise Netlify site. Leave the branch untouched **until that Netlify site has actually been deleted**. Deleting the branch before then may disrupt the old site. After confirmed removal, the branch can be removed separately.
 
-Obtain the original editable app source/ZIP from the ChatGPT site editor and commit those files with the full chapter data, visual assets and tests. **Do not reconstruct the 1,095 cards from guesses or substitute newly written phrases for the actual book material.**
-
-This repo is **not connected to deploy** the existing `chatgpt.site` URL. Do not replace the deployed app with this partial repository.
-
-## Security
-
-Use frontend-safe publishable API keys only. Never commit `service_role`, secret keys, database passwords, or real users' progress.
+See `PROJECT_BOUNDARIES.md` for audit information and protected deletion steps.

@@ -15,3 +15,6 @@ dist/book-pages/
 dist/book-tests/
 # text transcription and the commercial font from the original book bundle
 dist/kufi.ttf
+
+# legacy Netlify CLI state should never be committed
+.netlify/

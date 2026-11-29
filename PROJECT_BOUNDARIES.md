@@ -20,10 +20,9 @@ This repository belongs ONLY to Wortreise / Spektrum Lab (Spektrum Deutsch A1+).
   been deliberately updated or retired after checking the live site.
 - Cloudflare has one Worker called `wortreise` deployed with Wrangler;
   account worker build triggers were empty at the time of review.
-- The currently required visual stylesheet is `dist/portfolio-theme.css`.
-  The filename is historical, but the CSS belongs to Wortreise; do NOT
-  delete it while `dist/index.html` references it. This audit changes
-  only the stylesheet comments, NOT its CSS properties.
+- The Wortreise visual stylesheet is now `dist/wortreise-theme.css`.
+  The old `portfolio-theme.css` was renamed with its CSS rules intact;
+  `dist/index.html` now references the new filename.
 - Netlify and Cloudflare are two existing hosting targets for Wortreise.
   Choose and verify a single preferred deployment target before retiring
   the other. No hosting target has been deleted.
@@ -60,3 +59,15 @@ This repository belongs ONLY to Wortreise / Spektrum Lab (Spektrum Deutsch A1+).
    deployment is verified on real devices and login/PDF workflows work.
 
 No user data, site, or branch was deleted during this audit.
+
+## Cloudflare-only source cleanup (29 Nov 2026)
+- Preserved the existing CSS rules and current design while renaming the style file.
+- Removed the obsolete Netlify build config `netlify.toml` and outdated
+  `DESIGN_PORTFOLIO_V2.md` note from `wortreise-v2`.
+- Cloudflare Git integration is already connected and watches `wortreise-v2`;
+  verify subsequent build success before calling the hosting migration complete.
+- **Netlify site deletion is pending**: the connected Netlify actions can inspect
+  sites and deployments but do not expose a delete-project action. The account
+  owner must delete `wortreise-toufik-v2` from the Netlify dashboard.
+- Do not delete Supabase budget tables or `masarifi-app` function without
+  separate confirmation, despite their zero-row budget table counts.
