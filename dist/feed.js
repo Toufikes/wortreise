@@ -18,7 +18,9 @@ function feedData(){
  structure();
  if(!st.lab.wortiFeed || typeof st.lab.wortiFeed!=='object')st.lab.wortiFeed={};
  var a=st.lab.wortiFeed;
- for(var k of ['answers','likes','saved','awarded'])if(!a[k]||typeof a[k]!=='object')a[k]={};
+ for(var k of ['answers','likes','saved','awarded','completed'])if(!a[k]||typeof a[k]!=='object')a[k]={};
+ // Honor all past answers, including attempts saved before the gold status existed.
+ for(var id of Object.keys(a.answers))if(a.answers[id]&&!a.completed[id])a.completed[id]=true;
  return a;
 }
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -154,12 +156,12 @@ function orderMarkup(p,answered){
  '<div class="wrf-ordertools"><button type="button" data-action="undo">↶ رجع كلمة</button><button type="button" data-action="reset">عاود من الأول</button></div>';
 }
 function renderPost(p,instance){
- var a=AUTHORS[p.kind],d=feedData(),answered=d.answers[p.id],liked=!!d.likes[p.id],saved=!!d.saved[p.id];
+ var a=AUTHORS[p.kind],d=feedData(),answered=d.answers[p.id],completed=!!(answered||d.completed[p.id]),liked=!!d.likes[p.id],saved=!!d.saved[p.id];
  var order=p.kind==='order',german=p.kind==='grammar'||p.kind==='vocab',dir=german?'de':p.kind==='reverse'||order?'ar':'de';
  var subtitle=p.subtitle?' · '+safe(p.subtitle):'';
- var h='<article class="wrf-post" data-post="'+safe(p.id)+'" data-instance="'+instance+'" aria-label="تمرين Kapitel '+feedChapter+'">'+
+ var h='<article class="wrf-post'+(completed?' wrf-answered':'')+'" data-post="'+safe(p.id)+'" data-instance="'+instance+'" data-completed="'+completed+'" aria-label="تمرين Kapitel '+feedChapter+(completed?' · مجاوب عليه':'')+'">'+
  '<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">Kapitel '+feedChapter+'</span></div>'+
- '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+a[3]+'</span><span class="wrf-activity">✳ تدريب تفاعلي</span></div>'+
+ '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+a[3]+'</span>'+(completed?'<span class="wrf-activity wrf-complete-label">✦ مجاوب عليه</span>':'<span class="wrf-activity">✳ تدريب تفاعلي</span>')+'</div>'+
  '<p class="wrf-question" lang="'+dir+'">'+safe(p.prompt)+'</p>'+
  '<p class="wrf-sub">'+(order?'صايب هاد الجملة بالألمانية':p.kind==='grammar'?'اختار الكلمة الناقصة':p.kind==='article'?'اختار الأداة الصحيحة'+subtitle:p.kind==='reverse'?'اختار العبارة بالألمانية':'شنو معنى هاد الجملة؟')+'</p></div>'+
  '<div class="wrf-quiz">'+(order?orderMarkup(p,!!answered):
@@ -185,6 +187,7 @@ function repaint(id){
 function answered(p,choice,ok){
  var d=feedData();
  d.answers[p.id]={choice:String(choice),ok:!!ok,when:new Date().toISOString()};
+ d.completed[p.id]=true; // Keep the gold identity even after a retry (which clears the answer).
  if(ok&&!d.awarded[p.id]){d.awarded[p.id]=true;st.xp+=5}
  feedOrder.delete(p.id);save();repaint(p.id);
 }
