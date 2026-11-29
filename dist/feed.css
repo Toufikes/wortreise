@@ -109,282 +109,68 @@
 #chapterFeed:focus-visible,.wrf-entry button:focus-visible,.wrf-story:focus-visible,.wrf-choice:focus-visible,.wrf-token:focus-visible{outline:3px solid #e0ff77;outline-offset:2px}
 
 
-/* Answered post — premium amber-gold completion identity.
-   Applies after both correct and incorrect attempts, without recoloring unanswered posts. */
+/* Worti Feed V6 — original dark/lime visual language, no tiers or ranks.
+   A restrained gold outline marks an answered post, not an achievement. */
 .wrf-post.wrf-answered{
- position:relative;
- border:1px solid #e4bd59;
- background:linear-gradient(145deg,#26241b,#171e21 45%,#181d20);
- box-shadow:0 0 0 1px #ffeb9850,0 10px 30px #0004,0 0 34px #d5a83b15;
-}
-.wrf-post.wrf-answered::before{
- content:"";position:absolute;z-index:2;inset:0 0 auto;
- height:3px;pointer-events:none;
- background:linear-gradient(90deg,#7c6024,#f9e4a0 25%,#d6a33c 54%,#fff0af 77%,#8b642b);
+ border-color:#bca65b;
+ box-shadow:0 0 0 1px #e7c65b35,0 12px 30px #0004;
 }
 .wrf-post.wrf-answered .wrf-post-top{
- background:linear-gradient(115deg,#392f1c,#27291f 50%,#1e2724);
- border-bottom:1px solid #cda64a38;
+ border-bottom:1px solid #a89d6d29;
 }
 .wrf-post.wrf-answered .wrf-post-body{
- background:
- radial-gradient(ellipse at 12% 14%,#f9d77e1c,transparent 52%),
- linear-gradient(155deg,#302b1d,#202722 57%,#151c20);
+ background:radial-gradient(circle at 4% 10%,#cddd7d18,transparent 45%),linear-gradient(155deg,#1f2c29,#141d22 85%);
 }
-.wrf-post.wrf-answered .wrf-avatar{
- border-color:#f3d27b;
- box-shadow:0 0 0 2px #edc65b2e,0 0 16px #f2c75424;
-}
-.wrf-post.wrf-answered .wrf-tag{
- color:#ffe8a0;background:#3b321f;border-color:#9f7b3d;
-}
-.wrf-post.wrf-answered .wrf-category{color:#ffdf8e}
+.wrf-post.wrf-answered .wrf-category{color:#e3ecb6}
 .wrf-complete-label{
  display:inline-flex;align-items:center;justify-content:center;
- flex:0 0 auto;white-space:nowrap;
- padding:5px 10px;border-radius:999px;
- font:900 11px/1.4 system-ui;
- color:#241a07!important;background:linear-gradient(115deg,#fff0ac,#e4b94d);
- border:1px solid #fff0bc;box-shadow:0 2px 10px #dba84124;
- letter-spacing:0;
+ flex:0 0 auto;padding:5px 10px;
+ border:1px solid #78935e;border-radius:999px;
+ font:850 11px/1.4 system-ui;color:#dfffad;
+ background:#263d2e;
 }
-.wrf-post.wrf-answered .wrf-actions{border-top-color:#b99a4d44}
-.wrf-post.wrf-answered .wrf-caption{color:#ebdfbb}
-.wrf-post.wrf-answered .wrf-caption b{color:#ffdf92}
-@media(max-width:380px){
- .wrf-complete-label{font-size:10px;padding:5px 7px}
-}
-
-
-/* Worti Feed 2.0 — mastery metrics, level progression, writing, listening, spaced recall. */
+.wrf-post.wrf-review-post{border-color:#719e89}
+.wrf-post.wrf-review-post .wrf-tag{color:#d3ecd7;background:#233b31;border-color:#668c6e}
 .wrf-mastery{
  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
- padding:11px;margin:12px 0 8px;
- background:linear-gradient(120deg,#1d2b24,#192322);
- border:1px solid #455c42;border-radius:16px;
+ padding:9px;margin:13px 0 20px;
+ background:#17231f;border:1px solid #354b3c;border-radius:15px;
 }
-.wrf-mastery>div{min-width:0;text-align:center;padding:7px 4px;border-radius:10px;background:#0f1917}
-.wrf-mastery b{display:block;font:900 clamp(19px,4vw,29px)/1.15 system-ui;color:#e0ff83;font-variant-numeric:tabular-nums}
-.wrf-mastery small{display:block;margin-top:5px;font:700 10px/1.55 system-ui;color:#a8b9ab}
-.wrf-stage-tip{margin:0 5px 20px;font:750 12px/1.7 system-ui;color:#c6d7b6}
-
-.wrf-review-post{border-color:#88b5dd;box-shadow:0 0 0 1px #a2d4f830,0 12px 32px #0004}
-.wrf-review-post .wrf-post-top{background:linear-gradient(125deg,#1e3240,#132426)}
-.wrf-review-post .wrf-post-body{background:radial-gradient(circle at 15% 10%,#96d5ff18,transparent 53%),linear-gradient(130deg,#152b31,#18221f)}
-.wrf-review-post .wrf-tag{border-color:#7db4d7;background:#18333e;color:#c7e9ff}
-.wrf-review-caption{color:#a7d8f7;font-weight:800}
+.wrf-mastery>div{text-align:center;min-width:0;padding:9px 3px;background:#111b1b;border-radius:10px}
+.wrf-mastery b{display:block;color:#d9ff85;font:900 clamp(19px,4vw,27px)/1.15 system-ui;font-variant-numeric:tabular-nums}
+.wrf-mastery small{display:block;color:#9eb1a5;font:700 10px/1.5 system-ui;margin-top:4px}
 .wrf-write-form{display:grid;gap:10px}
-.wrf-write-form label{font:800 13px/1.5 system-ui;color:#d7e5d7}
+.wrf-write-form label{font:800 13px/1.6 system-ui;color:#dcebd9}
 .wrf-write-form input{
- display:block;box-sizing:border-box;width:100%!important;min-height:56px;
- border:1px solid #648464!important;border-radius:12px!important;
- padding:12px 15px!important;background:#0d191b!important;color:#fff!important;
- font:750 16px/1.5 system-ui!important;text-align:left;direction:ltr;
- outline-offset:3px;
+ box-sizing:border-box;width:100%!important;min-height:55px!important;
+ padding:13px 14px!important;
+ border:1px solid #5c8067!important;border-radius:12px!important;
+ background:#111b1f!important;color:#fff!important;direction:ltr;text-align:left;
+ font:750 16px/1.5 system-ui!important;
 }
-.wrf-write-form input:focus{border-color:#d9f876!important;box-shadow:0 0 0 2px #daff6530}
-.wrf-write-form input:disabled{opacity:.7}
-.wrf-write-tools{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.wrf-write-tools button{width:auto!important;min-width:0!important;margin:0!important;min-height:43px!important;padding:9px 13px!important;font:850 12px system-ui!important;border-radius:10px!important}
-.wrf-write-tools button[data-action=hint]{color:#cdddca!important;background:#1d302c!important;border:1px solid #4f6753!important}
-.wrf-write-tools span{font:750 12px system-ui;color:#e1efcd}
-.wrf-write-tools .wrf-submit{background:#daff70!important;color:#1a2510!important;border:1px solid #dbff80!important;flex:1}
-.wrf-hint-text{margin:0!important;padding:10px 12px;border:1px solid #6b8057;border-radius:10px;background:#293225;color:#f3edaa;font:700 12px/1.7 system-ui}
-.wrf-hint-text[hidden]{display:none!important}
-.wrf-listen-btn{width:100%!important;min-height:53px!important;margin:0 0 14px!important;border:1px solid #75b8bc!important;background:linear-gradient(125deg,#1b3b3d,#203a35)!important;color:#e6ffff!important;border-radius:12px!important;font:900 15px system-ui!important}
-.wrf-listen-btn:focus-visible{outline:3px solid #b2f2ed;outline-offset:2px}
-.wrf-quiz:has(.wrf-write-form) .wrf-answerbox{margin-top:15px}
+.wrf-write-form input:focus{outline:3px solid #daf87955;outline-offset:1px;border-color:#bfe375!important}
+.wrf-write-form input:disabled{opacity:.65}
+.wrf-write-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wrf-write-tools span{color:#b8cabb;font:700 12px system-ui}
+.wrf-write-tools .wrf-submit{
+ width:auto!important;min-width:140px!important;flex:1;
+ min-height:44px!important;margin:0!important;padding:10px 14px!important;
+ border:1px solid #ddff88!important;border-radius:11px!important;
+ background:#d7f779!important;color:#172217!important;font:900 13px system-ui!important;
+}
+.wrf-listen-btn{
+ display:block;width:100%!important;min-height:53px!important;
+ margin:0 0 14px!important;padding:11px!important;
+ background:linear-gradient(115deg,#22433e,#1f3533)!important;
+ border:1px solid #7da896!important;color:#e5fff2!important;
+ border-radius:12px!important;font:900 15px system-ui!important;
+}
+.wrf-listen-btn:focus-visible,.wrf-write-tools .wrf-submit:focus-visible{outline:3px solid #e4ff9e;outline-offset:3px}
+.wrf-post .wrf-question[lang=ar]{font-weight:850}
 @media(max-width:430px){
  .wrf-mastery{gap:5px;padding:7px}
- .wrf-mastery>div{padding:8px 2px}
+ .wrf-mastery>div{padding:7px 2px}
  .wrf-mastery small{font-size:9px}
- .wrf-write-tools button{font-size:12px!important}
- .wrf-stage-tip{font-size:11px}
-}
-
-
-/* === Worti Rank Ladder V3: bronze → silver → gold → diamond-gold === */
-/* Keep unanswered cards neutral and an incorrect attempt visible without
-   pretending that a reward was earned. */
-.wrf-post.wrf-answered.wrf-rank-0{
- --wrf-rank:#87938a;--wrf-rank-glow:#778b7c1b;
- border-color:#66736a;background:#182123;
- box-shadow:0 0 0 1px #8c9a8b1a,0 12px 30px #0004;
-}
-.wrf-post.wrf-answered.wrf-rank-0::before{background:linear-gradient(90deg,#53695d,#a9b8aa,#58695e)}
-.wrf-post.wrf-answered.wrf-rank-0 .wrf-post-top{background:linear-gradient(110deg,#1e2927,#182324)}
-.wrf-post.wrf-answered.wrf-rank-0 .wrf-post-body{background:radial-gradient(circle at 12% 8%,#c7e6ba0d,transparent 55%),linear-gradient(155deg,#202b26,#171f25)}
-.wrf-post.wrf-answered.wrf-rank-0 .wrf-tag{background:#243027;color:#c9dfc7;border-color:#58705d}
-.wrf-post.wrf-answered.wrf-rank-0 .wrf-category{color:#c6d8c1}
-.wrf-post.wrf-answered.wrf-rank-0 .wrf-avatar{border-color:#899b88;box-shadow:none}
-.wrf-complete-label.wrf-attempt-label{color:#cbd7ce!important;background:#28342d;border-color:#7c8b7e;box-shadow:none}
-.wrf-post.wrf-answered.wrf-rank-1{
- --wrf-rank:#d49a6f;--wrf-rank-ink:#ffd2a8;--wrf-rank-glow:#ca875d27;
- border-color:#be8a61;background:linear-gradient(150deg,#29221e,#181e22 70%);
- box-shadow:0 0 0 1px #d9a57d42,0 12px 32px #0004,0 0 34px #b9773c18;
-}
-.wrf-post.wrf-answered.wrf-rank-1::before{background:linear-gradient(90deg,#8a5135,#e6b08a,#f8cf9b,#8b5233)}
-.wrf-post.wrf-answered.wrf-rank-1 .wrf-post-top{background:linear-gradient(120deg,#30251e,#252521 80%);border-bottom:1px solid #c590603d}
-.wrf-post.wrf-answered.wrf-rank-1 .wrf-post-body{background:radial-gradient(circle at 8% 12%,#bd885526,transparent 54%),linear-gradient(155deg,#2e2823,#172023)}
-.wrf-post.wrf-answered.wrf-rank-1 .wrf-tag{background:#3b2b22;border-color:#8e6649;color:#ffcfaa}
-.wrf-post.wrf-answered.wrf-rank-1 .wrf-avatar{border-color:#e9b58e;box-shadow:0 0 0 2px #b4784f26}
-.wrf-post.wrf-answered.wrf-rank-2{
- --wrf-rank:#c9d9e3;--wrf-rank-ink:#e2effb;--wrf-rank-glow:#9fbfda25;
- border-color:#aabcc8;background:linear-gradient(145deg,#202b30,#171e23 75%);
- box-shadow:0 0 0 1px #c4d2df55,0 12px 32px #0004,0 0 34px #a4bed023;
-}
-.wrf-post.wrf-answered.wrf-rank-2::before{background:linear-gradient(90deg,#667985,#d2e0eb,#f9fbff,#83949e)}
-.wrf-post.wrf-answered.wrf-rank-2 .wrf-post-top{background:linear-gradient(120deg,#25343a,#1b252a 80%);border-bottom:1px solid #a7c1d243}
-.wrf-post.wrf-answered.wrf-rank-2 .wrf-post-body{background:radial-gradient(circle at 8% 12%,#b4dae724,transparent 52%),linear-gradient(155deg,#253139,#172024)}
-.wrf-post.wrf-answered.wrf-rank-2 .wrf-tag{background:#26343d;border-color:#7d9aab;color:#e2f1fa}
-.wrf-post.wrf-answered.wrf-rank-2 .wrf-avatar{border-color:#d2e4ef;box-shadow:0 0 0 2px #a6c3d92b}
-.wrf-post.wrf-answered.wrf-rank-3{
- --wrf-rank:#f3cf66;--wrf-rank-ink:#fff0b1;--wrf-rank-glow:#efbe3d2a;
- border-color:#e8bd4e;background:linear-gradient(145deg,#2e2a1c,#1a2124 75%);
- box-shadow:0 0 0 1px #e9bc5350,0 12px 32px #0004,0 0 38px #f0c95123;
-}
-.wrf-post.wrf-answered.wrf-rank-3::before{background:linear-gradient(90deg,#9f7221,#ffd55f,#ffeda9,#bd8f35)}
-.wrf-post.wrf-answered.wrf-rank-3 .wrf-post-top{background:linear-gradient(120deg,#39301b,#25291e 80%);border-bottom:1px solid #e7c46945}
-.wrf-post.wrf-answered.wrf-rank-3 .wrf-post-body{background:radial-gradient(circle at 10% 10%,#f8d65b26,transparent 53%),linear-gradient(155deg,#342e1b,#172022)}
-.wrf-post.wrf-answered.wrf-rank-3 .wrf-tag{background:#3b331f;border-color:#a98335;color:#fff1b1}
-.wrf-post.wrf-answered.wrf-rank-3 .wrf-avatar{border-color:#f9df80;box-shadow:0 0 0 2px #f5d66d2d}
-.wrf-post.wrf-answered.wrf-rank-4{
- --wrf-rank:#ffeb9b;--wrf-rank-ink:#fff5c8;--wrf-rank-glow:#d4acff48;
- border:2px solid #ffec9e;background:linear-gradient(145deg,#302e25,#161f27 68%);
- box-shadow:0 0 0 1px #ffffff9a,0 0 0 3px #e6c66a42,0 14px 45px #0006,0 0 48px #b2c9ff2b,0 0 42px #e9bb5630;
-}
-.wrf-post.wrf-answered.wrf-rank-4::before{
- height:4px;
- background:linear-gradient(100deg,#78eafa 0%,#edecff 21%,#fff3a2 45%,#f3b965 67%,#c4afff 88%,#79e9e1 100%);
- background-size:200% 100%;animation:wrfDiamondGlow 5s linear infinite;
-}
-.wrf-post.wrf-answered.wrf-rank-4 .wrf-post-top{
- background:linear-gradient(112deg,#353021,#222f35 55%,#2d2834);
- border-bottom:1px solid #ffdf9b70;
-}
-.wrf-post.wrf-answered.wrf-rank-4 .wrf-post-body{
- background:radial-gradient(ellipse at 85% 0%,#a0eaff22,transparent 45%),
- radial-gradient(ellipse at 8% 14%,#ffdb7528,transparent 57%),
- linear-gradient(145deg,#322c23,#1b2832 80%);
-}
-.wrf-post.wrf-answered.wrf-rank-4 .wrf-tag{background:linear-gradient(110deg,#413726,#2b3741);border-color:#ffeba2;color:#fff3c8}
-.wrf-post.wrf-answered.wrf-rank-4 .wrf-avatar{border-color:#ffef9c;box-shadow:0 0 0 2px #fff3b04d,0 0 24px #b9dfff45}
-.wrf-rank-badge{
- border:1px solid var(--wrf-rank,#d3e8be)!important;
- color:var(--wrf-rank-ink,#fbf5de)!important;
- background:linear-gradient(115deg,#ffffff16,#14141442)!important;
- box-shadow:inset 0 1px #ffffff25,0 0 12px var(--wrf-rank-glow,#0000);
- font-size:11px!important;letter-spacing:0!important;
-}
-.wrf-post.wrf-rank-4 .wrf-rank-badge{
- background:linear-gradient(115deg,#fff5b7,#f3d87f 42%,#c8ebff 80%,#fff6c0)!important;
- color:#2a230e!important;border-color:#fff9d7!important;font-weight:950!important;
- box-shadow:0 0 18px #e8dc9d69,0 0 22px #abdff54b!important;
-}
-.wrf-post.wrf-rank-2 .wrf-category{color:#e8f1fa}
-.wrf-post.wrf-rank-1 .wrf-category{color:#f8c89f}
-.wrf-post.wrf-rank-3 .wrf-category,.wrf-post.wrf-rank-4 .wrf-category{color:#fff0ad}
-
-
-
-
-
-
-
-
-
-
-.wrf-medal-summary{
- direction:rtl;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
- margin:8px 0 20px;
-}
-.wrf-medal-summary>span{
- display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;
- min-width:0;min-height:42px;padding:7px 4px;border-radius:10px;border:1px solid #485b50;
- font:800 11px/1.4 system-ui;text-align:center;background:#1d2924;
-}
-.wrf-medal-summary b{font-variant-numeric:tabular-nums;font-size:12px}
-.wrf-summary-1{color:#f2c193!important;border-color:#a9764f!important;background:#2d251f!important}
-.wrf-summary-2{color:#dce8f1!important;border-color:#90a8b4!important;background:#202d33!important}
-.wrf-summary-3{color:#ffe69b!important;border-color:#ba9840!important;background:#322a1e!important}
-.wrf-summary-4{color:#fff3bd!important;border-color:#f5e4a6!important;background:linear-gradient(120deg,#332d1d,#21383b)!important}
-
-
-
-
-@keyframes wrfDiamondGlow{from{background-position:0% center}to{background-position:200% center}}
-@media(max-width:420px){
-
-
-
- .wrf-medal-summary{gap:5px}
- .wrf-medal-summary>span{font-size:10px}
- .wrf-rank-badge{font-size:10px!important;padding:5px 7px!important}
-}
-@media(prefers-reduced-motion:reduce){
- .wrf-post.wrf-answered.wrf-rank-4::before{animation:none}
-}
-
-
-/* Worti Feed V5 — one challenge per appearance; silver > gold > platinum > diamond-gold. */
-.wrf-post.wrf-answered.wrf-rank-1{
- --wrf-rank:#d4e0ec;--wrf-rank-ink:#eef5fc;--wrf-rank-glow:#b9d3e944;
- border-color:#b3cbd8!important;background:linear-gradient(145deg,#233138,#171e24 80%)!important;
- box-shadow:0 0 0 1px #d6e7f070,0 12px 36px #0005,0 0 28px #bcd5ea24!important;
-}
-.wrf-post.wrf-answered.wrf-rank-1::before{background:linear-gradient(90deg,#798b98,#d9e7ef,#f8fdff,#819dad)!important}
-.wrf-post.wrf-answered.wrf-rank-1 .wrf-post-top{background:linear-gradient(110deg,#283942,#1c2529 85%)!important;border-bottom:1px solid #bcd8ea42!important}
-.wrf-post.wrf-answered.wrf-rank-1 .wrf-post-body{background:radial-gradient(circle at 7% 12%,#d7f0ff28,transparent 52%),linear-gradient(155deg,#25333b,#172025)!important}
-.wrf-post.wrf-answered.wrf-rank-1 .wrf-avatar{border-color:#d5e6ef!important;box-shadow:0 0 0 2px #cbe8fa35!important}
-.wrf-post.wrf-answered.wrf-rank-1 .wrf-tag{background:#283945!important;color:#e7f4ff!important;border-color:#89aebe!important}
-.wrf-post.wrf-rank-1 .wrf-category{color:#deebf4!important}
-.wrf-post.wrf-answered.wrf-rank-2{
- --wrf-rank:#f3ca66;--wrf-rank-ink:#fff1b5;--wrf-rank-glow:#f6cb6a40;
- border-color:#e9bb4f!important;background:linear-gradient(145deg,#302b1c,#1b2125 80%)!important;
- box-shadow:0 0 0 1px #f5d47b58,0 12px 36px #0005,0 0 30px #eac4542e!important;
-}
-.wrf-post.wrf-answered.wrf-rank-2::before{background:linear-gradient(90deg,#986b25,#fcd275,#fff3ad,#a87829)!important}
-.wrf-post.wrf-answered.wrf-rank-2 .wrf-post-top{background:linear-gradient(112deg,#41321f,#24261f 85%)!important;border-bottom:1px solid #eecb6b52!important}
-.wrf-post.wrf-answered.wrf-rank-2 .wrf-post-body{background:radial-gradient(circle at 8% 12%,#f5d96a24,transparent 53%),linear-gradient(153deg,#35301f,#172024)!important}
-.wrf-post.wrf-answered.wrf-rank-2 .wrf-avatar{border-color:#fff0a6!important;box-shadow:0 0 0 2px #f0d17644!important}
-.wrf-post.wrf-answered.wrf-rank-2 .wrf-tag{background:#403421!important;color:#fff0b1!important;border-color:#ab8839!important}
-.wrf-post.wrf-rank-2 .wrf-category{color:#fff0a5!important}
-.wrf-post.wrf-answered.wrf-rank-3{
- --wrf-rank:#a7ebe2;--wrf-rank-ink:#e2fffb;--wrf-rank-glow:#90d7d942;
- border-color:#9ddad4!important;background:linear-gradient(145deg,#21353a,#172225 79%)!important;
- box-shadow:0 0 0 1px #a3eee360,0 12px 36px #0005,0 0 36px #98dad039!important;
-}
-.wrf-post.wrf-answered.wrf-rank-3::before{background:linear-gradient(90deg,#588ca5,#c3fff4,#fbffff,#83dfda,#6996a5)!important}
-.wrf-post.wrf-answered.wrf-rank-3 .wrf-post-top{background:linear-gradient(112deg,#224149,#1d292d 85%)!important;border-bottom:1px solid #a9efe657!important}
-.wrf-post.wrf-answered.wrf-rank-3 .wrf-post-body{background:radial-gradient(circle at 10% 8%,#9be6dc29,transparent 54%),linear-gradient(155deg,#253d40,#162126)!important}
-.wrf-post.wrf-answered.wrf-rank-3 .wrf-avatar{border-color:#c4fff6!important;box-shadow:0 0 0 2px #8ee9d744!important}
-.wrf-post.wrf-answered.wrf-rank-3 .wrf-tag{background:#234149!important;color:#e2fffa!important;border-color:#74a9ab!important}
-.wrf-post.wrf-rank-3 .wrf-category{color:#cefff3!important}
-.wrf-post.wrf-answered.wrf-rank-4{
- box-shadow:0 0 0 1px #ffffff9a,0 0 0 3px #e6c66a42,0 14px 45px #0006,0 0 48px #b2c9ff2b,0 0 42px #e9bb5630!important;
-}
-.wrf-post.wrf-rank-1 .wrf-rank-badge{color:#e8f5ff!important;border-color:#c3deef!important;background:linear-gradient(120deg,#314e5b,#1d2f3b)!important}
-.wrf-post.wrf-rank-2 .wrf-rank-badge{color:#fff0b3!important;border-color:#f1cf7f!important;background:linear-gradient(120deg,#4c3f24,#302d24)!important}
-.wrf-post.wrf-rank-3 .wrf-rank-badge{color:#defffb!important;border-color:#aae9e3!important;background:linear-gradient(120deg,#2f5e62,#213a42)!important}
-.wrf-summary-1{color:#e0eef9!important;border-color:#a9c0d5!important;background:#27333c!important}
-.wrf-summary-2{color:#fff1af!important;border-color:#eac966!important;background:#3a3122!important}
-.wrf-summary-3{color:#c9fff5!important;border-color:#90d8d5!important;background:#244046!important}
-.wrf-mode-pill{
- display:inline-block;margin-top:14px;padding:6px 13px;
- border:1px solid #8fa97866;border-radius:999px;
- color:#e2f7ca;background:linear-gradient(110deg,#26392e,#182622);
- font:850 11px/1.4 system-ui;
-}
-.wrf-post.wrf-answered .wrf-mode-pill{border-color:var(--wrf-rank,#b1cdb0);color:var(--wrf-rank-ink,#e0f2d5)}
-.wrf-scroll-notice{
- margin:12px 0 0;padding:12px 14px;border-radius:11px;
- border:1px solid #5d785b;background:linear-gradient(120deg,#273d2e,#1c3028);
- color:#ddf3c4;font:800 12px/1.65 system-ui;text-align:center;
-}
-.wrf-post.wrf-rank-4 .wrf-scroll-notice{border-color:#eacb7f;background:linear-gradient(120deg,#443521,#293d41);color:#fff1b8}
-.wrf-post:has(.wrf-listen-btn) .wrf-question{font-size:44px}
-.wrf-write-form{margin-top:0}
-@media(max-width:430px){
- .wrf-scroll-notice{font-size:11px;padding:10px 9px}
- .wrf-mode-pill{font-size:10px;padding:5px 10px}
+ .wrf-complete-label{font-size:10px;padding:5px 7px}
+ .wrf-write-tools .wrf-submit{flex-basis:100%}
 }
