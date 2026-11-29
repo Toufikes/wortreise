@@ -1,9 +1,10 @@
 {
   "app": "Wortreise V2",
-  "release": "2026-11-28-scripted-dialogue-v3",
+  "release": "2026-11-29-worti-feed-v1",
   "branch": "wortreise-v2",
-  "feature": "95-programmed-roles-380-steps-no-AI",
-  "expected": "95 topic-authored roleplays, book chapter labels, no repetitive generic fallback, hideable response suggestions, immediate targeted grammar checking and finite end screen",
-  "verification": "This marker appears when Cloudflare publishes the latest Wortreise V2 changes.",
-  "mode": "scripted-offline"
+  "feature": "Worti-Feed-12-chapter-isolated-social-practice",
+  "content": "Social card feed with grammar, vocabulary, reverse translation, articles and ordering; virtual educator profiles, local/Supabase progress, XP one-time, simulated likes and bookmarks, infinite scrolling.",
+  "preserved": "Existing 12-chapter drills, chapter exams, conversation studio, styles, Supabase auth and user progress.",
+  "verification": "Confirm this marker on Cloudflare and that /feed.js and /feed.css load on the same deployment.",
+  "mode": "scripted-offline-no-AI"
 }
