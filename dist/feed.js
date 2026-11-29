@@ -220,8 +220,8 @@ function handleClick(ev){
   if(!Number.isInteger(index)||index<0||index>=p.tokens.length||sel.includes(index))return;
   sel=sel.concat([index]);
   if(sel.length===p.tokens.length){
-   var ok=sel.every((x,i)=>x===i);
-   answered(p,sel.map(i=>p.tokens[i]).join(' '),ok);return;
+   var sentence=sel.map(i=>p.tokens[i]).join(' ');
+   answered(p,sentence,sentence===p.correct);return;
   }
  }else return;
  feedOrder.set(p.id,sel);repaint(p.id);
