@@ -154,3 +154,50 @@
 @media(max-width:380px){
  .wrf-complete-label{font-size:10px;padding:5px 7px}
 }
+
+
+/* Worti Feed 2.0 — mastery metrics, level progression, writing, listening, spaced recall. */
+.wrf-mastery{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+ padding:11px;margin:12px 0 8px;
+ background:linear-gradient(120deg,#1d2b24,#192322);
+ border:1px solid #455c42;border-radius:16px;
+}
+.wrf-mastery>div{min-width:0;text-align:center;padding:7px 4px;border-radius:10px;background:#0f1917}
+.wrf-mastery b{display:block;font:900 clamp(19px,4vw,29px)/1.15 system-ui;color:#e0ff83;font-variant-numeric:tabular-nums}
+.wrf-mastery small{display:block;margin-top:5px;font:700 10px/1.55 system-ui;color:#a8b9ab}
+.wrf-stage-tip{margin:0 5px 20px;font:750 12px/1.7 system-ui;color:#c6d7b6}
+.wrf-challenge-level{display:inline-flex;margin-top:13px;border:1px solid #647451;border-radius:50px;padding:4px 10px;background:#273b2f;color:#d6f99c;font:850 10px system-ui;letter-spacing:.04em}
+.wrf-review-post{border-color:#88b5dd;box-shadow:0 0 0 1px #a2d4f830,0 12px 32px #0004}
+.wrf-review-post .wrf-post-top{background:linear-gradient(125deg,#1e3240,#132426)}
+.wrf-review-post .wrf-post-body{background:radial-gradient(circle at 15% 10%,#96d5ff18,transparent 53%),linear-gradient(130deg,#152b31,#18221f)}
+.wrf-review-post .wrf-tag{border-color:#7db4d7;background:#18333e;color:#c7e9ff}
+.wrf-review-caption{color:#a7d8f7;font-weight:800}
+.wrf-write-form{display:grid;gap:10px}
+.wrf-write-form label{font:800 13px/1.5 system-ui;color:#d7e5d7}
+.wrf-write-form input{
+ display:block;box-sizing:border-box;width:100%!important;min-height:56px;
+ border:1px solid #648464!important;border-radius:12px!important;
+ padding:12px 15px!important;background:#0d191b!important;color:#fff!important;
+ font:750 16px/1.5 system-ui!important;text-align:left;direction:ltr;
+ outline-offset:3px;
+}
+.wrf-write-form input:focus{border-color:#d9f876!important;box-shadow:0 0 0 2px #daff6530}
+.wrf-write-form input:disabled{opacity:.7}
+.wrf-write-tools{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.wrf-write-tools button{width:auto!important;min-width:0!important;margin:0!important;min-height:43px!important;padding:9px 13px!important;font:850 12px system-ui!important;border-radius:10px!important}
+.wrf-write-tools button[data-action=hint]{color:#cdddca!important;background:#1d302c!important;border:1px solid #4f6753!important}
+.wrf-write-tools span{font:750 12px system-ui;color:#e1efcd}
+.wrf-write-tools .wrf-submit{background:#daff70!important;color:#1a2510!important;border:1px solid #dbff80!important;flex:1}
+.wrf-hint-text{margin:0!important;padding:10px 12px;border:1px solid #6b8057;border-radius:10px;background:#293225;color:#f3edaa;font:700 12px/1.7 system-ui}
+.wrf-hint-text[hidden]{display:none!important}
+.wrf-listen-btn{width:100%!important;min-height:53px!important;margin:0 0 14px!important;border:1px solid #75b8bc!important;background:linear-gradient(125deg,#1b3b3d,#203a35)!important;color:#e6ffff!important;border-radius:12px!important;font:900 15px system-ui!important}
+.wrf-listen-btn:focus-visible{outline:3px solid #b2f2ed;outline-offset:2px}
+.wrf-quiz:has(.wrf-write-form) .wrf-answerbox{margin-top:15px}
+@media(max-width:430px){
+ .wrf-mastery{gap:5px;padding:7px}
+ .wrf-mastery>div{padding:8px 2px}
+ .wrf-mastery small{font-size:9px}
+ .wrf-write-tools button{font-size:12px!important}
+ .wrf-stage-tip{font-size:11px}
+}
