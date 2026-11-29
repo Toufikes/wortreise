@@ -113,6 +113,8 @@ function reviewVersion(p){
  return Object.assign({},p,{id:base+'~revision'+number,baseId:base,review:true});
 }
 function dueReview(){
+ // Start a mixed feed with one fresh card per source chapter before reviews.
+ if(feedChapter===13&&feedRendered<12)return null;
  if(feedRendered-feedLastReview<6)return null;
  var d=feedData(),now=Date.now();
  var ids=Object.keys(d.reviews).filter(id=>belongsToChapter(id,feedChapter)&&!id.includes('~'));
@@ -264,10 +266,10 @@ var data=feedData(),now=Date.now();
    data.reviews[post.id]={dueAt:now,duePost:6};
  }
  var mixed=feedChapter===13,c=mixed?['المراجعة الشاملة · Alle Kapitel','Mixed Review']:COURSE[feedChapter-1],t=chapterStats(feedChapter);
- app.innerHTML='<div class="wrf-shell">'+header('Worti Feed · '+feedChapter)+
- '<div class="wrf-chapterhead"><span class="wrf-kicker">KAPITEL '+feedChapter+' · '+(mixed?'MIX 1–12':'DEIN FEED')+'</span><h1>'+safe(c[0])+'</h1><p>'+(mixed?'تمارين Random من الفصول كاملين، كل بوست كيبين الفصل الأصلي ديالو.':'كل حساب كينشر تمرين مختلف من هاد الفصل. جاوب، شوف التصحيح وكمّل Scroll.')+'</p></div>'+
+ app.innerHTML='<div class="wrf-shell">'+header('Worti Feed · Kapitel '+feedChapter)+
+ '<div class="wrf-chapterhead"><span class="wrf-kicker">Kapitel '+feedChapter+' · '+(mixed?'MIX 1–12':'DEIN FEED')+'</span><h1>'+safe(c[0])+'</h1><p>'+(mixed?'تمارين Random من الفصول كاملين، كل بوست كيبين الفصل الأصلي ديالو.':'كل حساب كينشر تمرين مختلف من هاد الفصل. جاوب، شوف التصحيح وكمّل Scroll.')+'</p></div>'+
  storyStrip(feedChapter)+statsHTML(feedChapter)+
- '<div class="wrf-controls"><div class="wrf-pills"><button type="button" data-action="filter" data-filter="all" aria-pressed="'+(feedView==='all')+'">📱 كل البوستات</button><button type="button" data-action="filter" data-filter="new" aria-pressed="'+(feedView==='new')+'">✨ مازال</button><button type="button" data-action="filter" data-filter="saved" aria-pressed="'+(feedView==='saved')+'">🔖 المحفوظات</button></div><span class="wrf-count">✓ '+t.attempted+' بوست مجاوَب</span></div>'+
+ '<div class="wrf-controls"><div class="wrf-pills"><button type="button" data-action="filter" data-filter="all" aria-pressed="'+(feedView==='all')+'">📱 كل البوستات</button><button type="button" data-action="filter" data-filter="new" aria-pressed="'+(feedView==='new')+'">✨ مازال</button><button type="button" data-action="filter" data-filter="saved" aria-pressed="'+(feedView==='saved')+'">🔖 المحفوظات</button>'+(mixed?'<button type="button" data-action="shuffle" class="wrf-shuffle">🔀 خلط جديد</button>':'')+'</div><span class="wrf-count">✓ '+t.attempted+' بوست مجاوَب</span></div>'+
  '<div class="wrf-posts" id="wrfPosts" role="feed" aria-label="'+(mixed?'تمارين عشوائية من الفصول 1 حتى 12':'تمارين الفصل '+feedChapter)+'"></div>'+
  '<div class="wrf-bottom"><button type="button" class="wrf-more" id="wrfMore" data-action="more">↓ بوستات أخرى</button><span id="wrfEndNote">سكرولي باش يبان ليك المزيد</span></div></div>';
  var shell=app.querySelector('.wrf-shell');shell.addEventListener('click',handleClick);shell.addEventListener('submit',handleSubmit);
@@ -418,6 +420,7 @@ function handleClick(ev){
  var action=btn.dataset.action;
  if(action==='home'){teardown();app.classList.remove('wrf-active');home();window.scrollTo(0,0);return}
  if(action==='chapter'){open(Number(btn.dataset.ch));return}
+ if(action==='shuffle'&&feedChapter===13){open(13);return}
  if(action==='filter'){
   var v=btn.dataset.filter;if(!['all','new','saved'].includes(v))return;
   feedView=v;teardown();renderChapter();return;
