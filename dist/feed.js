@@ -4,7 +4,7 @@
  */
 (function(){
 'use strict';
-var feedChapter=0, feedView='all', feedCursor=0, feedPool=[], feedEligible=[], feedObserver=null, feedViewObserver=null, feedOrder=new Map(), feedPostById=new Map(), feedReviewShown=new Set(), feedDwell=new Map(), feedHints=new Set(), feedRendered=0, feedRepeatCounts=new Map();
+var feedChapter=0, feedView='all', feedCursor=0, feedPool=[], feedEligible=[], feedObserver=null, feedViewObserver=null, feedOrder=new Map(), feedPostById=new Map(), feedReviewShown=new Set(), feedDwell=new Map(), feedHints=new Set(), feedRendered=0, feedRepeatCounts=new Map(), feedLastReview=-99;
 var BATCH=6;
 var AUTHORS={
  grammar:['Worti','🐻','@worti.grammatik','GRAMMATIK','كمّل الفراغ وركز على القاعدة.'],
@@ -62,9 +62,9 @@ function stage(ch){
 var RANK_XP=[0,5,10,15,25];
 var RANKS=[
  {id:0,title:'محاولة',emoji:'↻',short:'تجربة'},
- {id:1,title:'نحاسي',emoji:'🥉',short:'نحاسي'},
- {id:2,title:'فضي',emoji:'🥈',short:'فضي'},
- {id:3,title:'ذهبي',emoji:'🥇',short:'ذهبي'},
+ {id:1,title:'فضي',emoji:'🥈',short:'فضي'},
+ {id:2,title:'ذهبي',emoji:'🥇',short:'ذهبي'},
+ {id:3,title:'بلاتيني',emoji:'🏆',short:'بلاتيني'},
  {id:4,title:'ماسي ذهبي',emoji:'💎',short:'ماسي'}
 ];
 function medalRank(p){
@@ -101,7 +101,7 @@ function statsHTML(ch){
  '<div><b data-metric="attempted">'+s.attempted+'</b><small>✍️ جاوبتي</small></div>'+
  '<div><b data-metric="remembered">'+s.remembered+'</b><small>🧠 تذكرتي بعد نهار+</small></div>'+
  '<div><b data-metric="due">'+s.due+'</b><small>↻ للمراجعة</small></div></div>'+
- '<p class="wrf-stage-tip">كل بوست عندو رتب خاصة به: نحاسي ← فضي ← ذهبي ← ماسي ذهبي. الماسي كتربحو ملي تكتب بلا اقتراحات وبلا تلميحات.</p>'+
+ '<p class="wrf-stage-tip">كل ظهور ديال البوست = تمرين واحد. فضي ← ذهبي ← بلاتيني ← ماسي ذهبي. كمل Scroll وغادي يرجع نفس البوست بعد 6 بوستات بنوع آخر.</p>'+
  medalsSummary(ch);
 }
 function updateStats(){
@@ -150,31 +150,25 @@ function startViewTracking(){
 }
 function reviewVersion(p){
  var base=origin(p),d=feedData(),h=d.history[base]||{},number=(h.attempts||1);
- var clone=Object.assign({},p,{
-  id:base+'~review'+number,baseId:base,review:true,
-  detail:p.detail
+ // Always keep the same original exercise. Each reappearance changes the
+ // training mode, not the source chapter or the post's content identity.
+ return Object.assign({},p,{
+  id:base+'~review'+number,baseId:base,review:true,detail:p.detail
  });
- // A delayed test must demand recall rather than recognizing an old option.
- if(p.kind==='vocab'||p.kind==='order'){
-  clone.kind='write';clone.prompt=p.kind==='vocab'?p.correct:p.prompt;
-  clone.correct=p.german||p.correct;clone.german=clone.correct;
- }
- return clone;
 }
 function dueReview(){
+ if(feedRendered-feedLastReview<6)return null;
  var d=feedData(),now=Date.now();
  var ids=Object.keys(d.reviews).filter(id=>id.startsWith('wrf:'+feedChapter+':')&&!id.includes('~'));
- ids.sort((a,b)=>(d.reviews[a].dueAt||0)-(d.reviews[b].dueAt||0));
+ ids.sort((a,b)=>(d.reviews[a]?.duePost||0)-(d.reviews[b]?.duePost||0));
  for(var id of ids){
   var r=d.reviews[id],p=feedPool.find(q=>q.id===id);
   if(!p||feedReviewShown.has(id)||!r||r.dueAt>now||r.duePost>feedRendered)continue;
-  feedReviewShown.add(id);
-  var c=reviewVersion(p);feedPostById.set(c.id,c);
-  return c;
+  feedReviewShown.add(id);feedLastReview=feedRendered;
+  var c=reviewVersion(p);feedPostById.set(c.id,c);return c;
  }
  return null;
 }
-
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function ordered(items,seed){var a=items.slice(),n=hash(String(seed))||1;for(var i=a.length-1;i>0;i--){n^=n<<13;n^=n>>>17;n^=n<<5;var j=(n>>>0)%(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a}
 function pairsFor(ch){
@@ -253,7 +247,7 @@ function header(title){
 }
 function open(ch){
  teardown();clearPracticeFeedback();app.classList.remove('conv-active');app.classList.add('wrf-active');session=null;
- feedChapter=Number(ch)||0;feedView='all';feedCursor=0;feedRendered=0;feedPool=[];feedEligible=[];
+ feedChapter=Number(ch)||0;feedView='all';feedCursor=0;feedRendered=0;feedLastReview=-99;feedPool=[];feedEligible=[];
  if(feedChapter<1||feedChapter>12){feedChapter=0;renderPicker()}
  else{feedData().lastChapter=feedChapter;save();renderChapter()}
  window.scrollTo(0,0);
@@ -278,10 +272,16 @@ function renderChapter(){
  if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
  feedReviewShown.clear();feedPostById.clear();feedOrder.clear();feedHints.clear();
  feedPool=makePool(feedChapter);for(var p of feedPool)feedPostById.set(p.id,p);
- feedEligible=filtered();feedCursor=0;feedRendered=0;
+ feedEligible=filtered();feedCursor=0;feedRendered=0;feedLastReview=-99;
  var data=feedData(),now=Date.now();
  for(var id of Object.keys(data.reviews))if(id.startsWith('wrf:'+feedChapter+':')){
-  var rv=data.reviews[id];if(rv&&rv.dueAt<=now&&rv.duePost>4)rv.duePost=4;
+  var rv=data.reviews[id];if(rv&&rv.dueAt<=now&&rv.duePost>6)rv.duePost=6;
+ }
+ // Restore progression for older completed posts, with a gap after entering.
+ for(var p of feedPool){
+  var base=p.id,rank=medalRank(base);
+  if(rank>0&&rank<4&&data.answers[base]&&!data.reviews[base])
+   data.reviews[base]={dueAt:now,duePost:6};
  }
  var c=COURSE[feedChapter-1],t=chapterStats(feedChapter);
  app.innerHTML='<div class="wrf-shell">'+header('Worti Feed · '+feedChapter)+
