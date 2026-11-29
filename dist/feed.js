@@ -280,41 +280,112 @@ function orderMarkup(p,answered){
  '<div class="wrf-tokenbanks">'+items.map(i=>'<button type="button" class="wrf-token" data-action="token" data-ix="'+i+'" '+(selections.includes(i)?'disabled':'')+'>'+safe(p.tokens[i])+'</button>').join('')+'</div>'+
  '<div class="wrf-ordertools"><button type="button" data-action="undo">↶ رجع كلمة</button><button type="button" data-action="reset">عاود من الأول</button></div>';
 }
+
+function postTier(p){return p.review?3:stage(feedChapter)}
+function freeRecall(p,tier){
+ return p.kind==='write'||(p.kind==='listen'&&tier>=2)||((p.kind==='reverse'||p.kind==='grammar'||p.kind==='article'||p.kind==='error')&&tier>=3);
+}
+function expected(p,tier){return p.kind==='error'&&freeRecall(p,tier)?p.fixed:p.correct}
+function visibleOptions(p,tier){
+ var opts=p.options||[],limit=tier===1?4:tier===2?3:2;
+ if(p.kind==='error')limit=2;
+ return ordered([p.correct,...ordered(opts.filter(v=>v!==p.correct),p.id+':wrong').slice(0,limit-1)],p.id+':level'+tier);
+}
+function isAnswerCorrect(p,v,tier){
+ return cleanAnswer(v)===cleanAnswer(expected(p,tier));
+}
+function hintFor(p,tier){
+ var a=expected(p,tier),first=String(a).split(/\s+/)[0];
+ if(p.kind==='write'||p.kind==='reverse')return tier===1?'بداية الجملة: '+first:'الحرف الأول: '+first.charAt(0);
+ if(p.kind==='grammar')return 'الحرف الأول: '+String(a).charAt(0);
+ if(p.kind==='article')return 'فكر فـ der / die / das';
+ return 'سمع الجملة مزيان وركز على الحروف الكبيرة.';
+}
+
 function renderPost(p,instance){
- var a=AUTHORS[p.kind],d=feedData(),answered=d.answers[p.id],completed=!!(answered||d.completed[p.id]),liked=!!d.likes[p.id],saved=!!d.saved[p.id];
- var order=p.kind==='order',german=p.kind==='grammar'||p.kind==='vocab',dir=german?'de':p.kind==='reverse'||order?'ar':'de';
- var subtitle=p.subtitle?' · '+safe(p.subtitle):'';
- var h='<article class="wrf-post'+(completed?' wrf-answered':'')+'" data-post="'+safe(p.id)+'" data-instance="'+instance+'" data-completed="'+completed+'" aria-label="تمرين Kapitel '+feedChapter+(completed?' · مجاوب عليه':'')+'">'+
- '<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">Kapitel '+feedChapter+'</span></div>'+
+ var a=AUTHORS[p.kind]||AUTHORS.vocab,d=feedData(),base=origin(p),record=d.answers[p.id],completed=!!(d.completed[base]||d.answers[base]),liked=!!d.likes[base],saved=!!d.saved[base];
+ var tier=postTier(p),typed=freeRecall(p,tier),isOrder=p.kind==='order',expectedText=expected(p,tier);
+ var dir=['grammar','vocab','article'].includes(p.kind)?'de':'ar';
+ var prompt=p.kind==='error'&&typed?'صحّح هاد الجملة: '+p.example:p.prompt;
+ var description={grammar:'اختار أو كتب الكلمة الناقصة',vocab:'شنو معنى هاد الجملة؟',reverse:'ترجم هاد العبارة للألمانية',article:'اختار الأداة الصحيحة',order:'رتب الكلمات بالترتيب الصحيح',listen:'🔊 سمع الجملة ثم جاوب',write:'كتب الجملة بالألمانية من الذاكرة',error:typed?'اكتب التصحيح الكامل':'شكون فيهم الجملة اللي فيها خطأ؟'}[p.kind];
+ var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+(record.ok?'✓ برافو، جواب صحيح!':'↻ راجع الجواب وعاود جرّب')+'</b>'+
+ '<p dir="auto">'+safe(expectedText)+'</p><small dir="auto">'+safe(p.detail||'')+'</small></div>'+
+ '<button type="button" class="wrf-more" style="margin-top:10px!important" data-action="retry">↻ عاود هاد التمرين</button>':'';
+ var content='';
+ if(isOrder)content=orderMarkup(p,!!record);
+ else if(typed){
+  content='<form class="wrf-write-form" autocomplete="off"><label for="wrf-input-'+instance+'">كتب جوابك هنا بالألمانية</label>'+
+  '<input id="wrf-input-'+instance+'" name="wrAnswer" lang="de" dir="ltr" type="text" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="180" placeholder="Schreib deine Antwort …" required '+(record?'disabled':'')+' />'+
+  (!record?'<div class="wrf-write-tools">'+(tier<3?'<button type="button" data-action="hint">💡 تلميحة</button>':'<span>🧠 من الذاكرة · بلا تلميحة</span>')+
+  '<button type="submit" class="wrf-submit">تحقّق من الجواب ✓</button></div>':'')+
+  '<p class="wrf-hint-text" hidden></p></form>';
+ }else{
+  var choices=visibleOptions(p,tier);
+  content='<div class="wrf-choices" dir="'+(p.kind==='vocab'?'rtl':'ltr')+'">'+choices.map((option,i)=>{
+   var selected=record&&record.choice===option,correct=record&&option===p.correct;
+   return '<button type="button" class="wrf-choice'+(correct?' wrf-correct':'')+(selected&&!record.ok?' wrf-wrong':'')+'" data-action="vote" data-ix="'+i+'" '+(record?'disabled':'')+'>'+safe(option)+'</button>';
+  }).join('')+'</div>';
+ }
+ var h='<article class="wrf-post'+(completed?' wrf-answered':'')+(p.review?' wrf-review-post':'')+'" data-post="'+safe(p.id)+'" data-root="'+safe(base)+'" data-instance="'+instance+'" aria-label="تمرين Kapitel '+feedChapter+(completed?' · مجاوب عليه':'')+'">'+
+ '<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">'+(p.review?'🧠 REVIEW':'Kapitel '+feedChapter)+'</span></div>'+
  '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+a[3]+'</span>'+(completed?'<span class="wrf-activity wrf-complete-label">✦ مجاوب عليه</span>':'<span class="wrf-activity">✳ تدريب تفاعلي</span>')+'</div>'+
- '<p class="wrf-question" lang="'+dir+'">'+safe(p.prompt)+'</p>'+
- '<p class="wrf-sub">'+(order?'صايب هاد الجملة بالألمانية':p.kind==='grammar'?'اختار الكلمة الناقصة':p.kind==='article'?'اختار الأداة الصحيحة'+subtitle:p.kind==='reverse'?'اختار العبارة بالألمانية':'شنو معنى هاد الجملة؟')+'</p></div>'+
- '<div class="wrf-quiz">'+(order?orderMarkup(p,!!answered):
- '<div class="wrf-choices" dir="'+(p.kind==='vocab'?'rtl':'ltr')+'">'+p.options.map((option,i)=>{
-  var selected=answered&&answered.choice===option,correct=answered&&option===p.correct;
-  return '<button type="button" class="wrf-choice'+(correct?' wrf-correct':'')+(selected&&!answered.ok?' wrf-wrong':'')+'" data-action="vote" data-ix="'+i+'" '+(answered?'disabled':'')+'>'+safe(option)+'</button>';
- }).join('')+'</div>')+
- (answered?'<div class="wrf-answerbox'+(answered.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+(answered.ok?'✓ برافو! جواب صحيح':'↻ زوين أنك جربتي! ها التصحيح')+'</b><p dir="auto">'+safe(p.correct)+'</p><small dir="auto">'+safe(p.detail||'')+'</small></div>'+
- '<button type="button" class="wrf-more" style="margin-top:10px!important" data-action="retry">↻ عاود هاد التمرين</button>':'')+
- '</div><div class="wrf-actions"><button type="button" data-action="like" aria-pressed="'+liked+'" aria-label="'+(liked?'حيد الإعجاب':'أعجبني')+'">'+(liked?'♥':'♡')+'</button>'+
+ '<p class="wrf-question" lang="'+dir+'">'+safe(prompt)+'</p><p class="wrf-sub">'+safe(description)+(p.kind==='article'?' · '+safe(p.subtitle||''):'')+'</p>'+
+ '<div class="wrf-challenge-level">LEVEL '+tier+' / 3'+(p.review?' · مراجعة '+(d.history[base]?.attempts||1):'')+'</div></div>'+
+ '<div class="wrf-quiz">'+((p.kind==='listen'&&!record)?'<button type="button" class="wrf-listen-btn" data-action="speak">🔊 سمع الجملة بالألمانية</button>':'')+content+result+'</div>'+
+ '<div class="wrf-actions"><button type="button" data-action="like" aria-pressed="'+liked+'" aria-label="'+(liked?'حيد الإعجاب':'أعجبني')+'">'+(liked?'♥':'♡')+'</button>'+
  '<button type="button" data-action="speak" aria-label="سمع النطق بالألمانية">♫</button>'+
  '<button type="button" class="wrf-save" data-action="save" aria-pressed="'+saved+'" aria-label="'+(saved?'حيد من المحفوظات':'حفظ البوست')+'">'+(saved?'▣':'▢')+'</button></div>'+
- '<div class="wrf-caption"><b>'+a[0]+'</b> '+a[4]+(answered?' <span style="color:#d5f57f">· تم التصحيح ✓</span>':'')+'</div></article>';
+ '<div class="wrf-caption"><b>'+a[0]+'</b> '+a[4]+(p.review?' <span class="wrf-review-caption">· اختبار استرجاع المعلومة</span>':'')+(record?' <span style="color:#d5f57f">· تم التصحيح ✓</span>':'')+'</div></article>';
  return h;
 }
 function repaint(id){
- document.querySelectorAll('.wrf-post').forEach(el=>{if(el.dataset.post!==id)return;
-  var p=feedPool.find(x=>x.id===id);if(p)el.outerHTML=renderPost(p,Number(el.dataset.instance));
+ document.querySelectorAll('.wrf-post').forEach(el=>{
+  if(el.dataset.post!==id)return;
+  var p=feedPostById.get(id);if(!p)return;
+  if(feedViewObserver)feedViewObserver.unobserve(el);
+  if(feedDwell.has(el)){clearTimeout(feedDwell.get(el));feedDwell.delete(el)}
+  el.outerHTML=renderPost(p,Number(el.dataset.instance));
  });
- var count=document.querySelector('.wrf-count'),t=totalAnswered(feedChapter);
- if(count)count.textContent='✓ '+t.b+' صحيح · '+t.a+' مجاوَب';
+ watchNewPosts();updateStats();
 }
 function answered(p,choice,ok){
- var d=feedData();
- d.answers[p.id]={choice:String(choice),ok:!!ok,when:new Date().toISOString()};
- d.completed[p.id]=true; // Keep the gold identity even after a retry (which clears the answer).
- if(ok&&!d.awarded[p.id]){d.awarded[p.id]=true;st.xp+=5}
- feedOrder.delete(p.id);save();repaint(p.id);
+ var d=feedData(),base=origin(p),now=Date.now(),old=d.history[base]||null;
+ var prevAt=old?.lastAt||0,elapsed=prevAt?now-prevAt:0,h=old||{attempts:0,errors:0,firstAt:now,delayedStreak:0};
+ var tier=postTier(p),unassisted=!feedHints.has(p.id),genuineRecall=freeRecall(p,tier);
+ h.attempts=(h.attempts||0)+1;h.lastAt=now;
+ if(ok){
+  h.lastCorrectAt=now;
+  if(elapsed>=DAY_MS&&genuineRecall&&unassisted){
+   h.retainedAt=now;h.delayedStreak=Math.min(6,(h.delayedStreak||0)+1);
+  }
+ }else{h.errors=(h.errors||0)+1;h.delayedStreak=0;h.retainedAt=0}
+ d.history[base]=h;
+ var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),level:tier,recall:genuineRecall,assisted:!unassisted};
+ d.answers[p.id]=record;
+ d.answers[base]=record;
+ d.completed[base]=true;
+ if(!d.seen[base])d.seen[base]=now;
+ if(ok&&!d.awarded[base]){d.awarded[base]=true;st.xp+=5}
+ if(!ok){
+  var repeated=(feedRepeatCounts.get(base)||0)+(p.review?1:0);
+  feedRepeatCounts.set(base,repeated);
+  d.reviews[base]={dueAt:repeated>=2?now+600000:now,duePost:repeated>=2?0:feedRendered+6};
+  feedReviewShown.delete(base);
+ }else{
+  var delay=DAY_MS*Math.min(14,h.delayedStreak===0?1:Math.pow(2,h.delayedStreak));
+  d.reviews[base]={dueAt:now+delay,duePost:0};
+ }
+ feedHints.delete(p.id);feedOrder.delete(p.id);save();repaint(p.id);
+}
+
+function handleSubmit(ev){
+ var form=ev.target.closest('.wrf-write-form');if(!form)return;
+ ev.preventDefault();
+ var card=form.closest('[data-post]');if(!card)return;
+ var p=feedPostById.get(card.dataset.post);if(!p||feedData().answers[p.id])return;
+ var answer=form.elements.namedItem('wrAnswer')?.value||'';
+ if(!cleanAnswer(answer))return;
+ answered(p,answer,isAnswerCorrect(p,answer,postTier(p)));
 }
 function handleClick(ev){
  var btn=ev.target.closest('[data-action]');if(!btn||!app.contains(btn))return;
@@ -323,21 +394,27 @@ function handleClick(ev){
  if(action==='chapter'){open(Number(btn.dataset.ch));return}
  if(action==='filter'){
   var value=btn.dataset.filter;if(!['all','new','saved'].includes(value))return;
-  feedView=value;teardown();renderChapter();return;
+  feedView=value;teardown();renderChapter();return
  }
  if(action==='more'){appendMore();return}
  var card=btn.closest('[data-post]');if(!card)return;
- var p=feedPool.find(x=>x.id===card.dataset.post);if(!p)return;
- var d=feedData();
- if(action==='like'){d.likes[p.id]=!d.likes[p.id];save();repaint(p.id);return}
- if(action==='save'){d.saved[p.id]=!d.saved[p.id];save();repaint(p.id);return}
+ var p=feedPostById.get(card.dataset.post);if(!p)return;
+ var d=feedData(),base=origin(p);
+ if(action==='like'){d.likes[base]=!d.likes[base];save();repaint(p.id);return}
+ if(action==='save'){d.saved[base]=!d.saved[base];save();repaint(p.id);return}
  if(action==='speak'){speak(p.german||p.correct);return}
- if(action==='retry'){delete d.answers[p.id];feedOrder.delete(p.id);save();repaint(p.id);return}
+ if(action==='hint'){
+  if(postTier(p)>=3)return;
+  feedHints.add(p.id);
+  var el=card.querySelector('.wrf-hint-text');if(el){el.hidden=false;el.textContent=hintFor(p,postTier(p))}
+  return;
+ }
+ if(action==='retry'){delete d.answers[p.id];feedOrder.delete(p.id);feedHints.delete(p.id);save();repaint(p.id);return}
  if(d.answers[p.id])return;
  if(action==='vote'){
-  var i=Number(btn.dataset.ix);
-  if(!Number.isInteger(i)||i<0||i>=p.options.length)return;
-  var v=p.options[i];answered(p,v,v===p.correct);return;
+  var opts=visibleOptions(p,postTier(p)),i=Number(btn.dataset.ix);
+  if(!Number.isInteger(i)||i<0||i>=opts.length)return;
+  var v=opts[i];answered(p,v,isAnswerCorrect(p,v,postTier(p)));return;
  }
  if(p.kind!=='order')return;
  var sel=feedOrder.get(p.id)||[];
@@ -349,9 +426,10 @@ function handleClick(ev){
   sel=sel.concat([index]);
   if(sel.length===p.tokens.length){
    var sentence=sel.map(i=>p.tokens[i]).join(' ');
-   answered(p,sentence,sentence===p.correct);return;
+   answered(p,sentence,isAnswerCorrect(p,sentence,postTier(p)));return
   }
  }else return;
  feedOrder.set(p.id,sel);repaint(p.id);
 }
+
 })();
