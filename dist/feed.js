@@ -4,25 +4,135 @@
  */
 (function(){
 'use strict';
-var feedChapter=0, feedView='all', feedCursor=0, feedPool=[], feedEligible=[], feedObserver=null, feedOrder=new Map();
+var feedChapter=0, feedView='all', feedCursor=0, feedPool=[], feedEligible=[], feedObserver=null, feedViewObserver=null, feedOrder=new Map(), feedPostById=new Map(), feedReviewShown=new Set(), feedDwell=new Map(), feedHints=new Set(), feedRendered=0, feedRepeatCounts=new Map();
 var BATCH=6;
 var AUTHORS={
  grammar:['Worti','🐻','@worti.grammatik','GRAMMATIK','كمّل الفراغ وركز على القاعدة.'],
  vocab:['Mila','🌿','@mila.wortschatz','WORTSCHATZ','اختار المعنى الصحيح ديال هاد العبارة.'],
  reverse:['Yanis','💬','@yanis.deutsch','ÜBERSETZUNG','شنو هي الجملة اللي كتوافق هاد المعنى؟'],
  article:['Nora','🎨','@nora.artikel','DER • DIE • DAS','بشحال من أداة كتجي هاد الكلمة؟'],
- order:['Leo','🧩','@leo.satzbau','SATZBAU','جمع الكلمات بالترتيب الصحيح.']
+ order:['Leo','🧩','@leo.satzbau','SATZBAU','جمع الكلمات بالترتيب الصحيح.'],
+ listen:['Lena','🎧','@lena.hoeren','HÖREN','اسمع الأول، ومن بعد جاوب.'],
+ write:['Sara','✍️','@sara.schreiben','SCHREIBEN','جرب تكتب الجملة من الذاكرة.'],
+ error:['Emil','🔎','@emil.fehler','FEHLER FINDEN','قلب على الخطأ وصححو.']
 };
 function safe(s){return esc(String(s==null?'':s))}
 function feedData(){
  structure();
- if(!st.lab.wortiFeed || typeof st.lab.wortiFeed!=='object')st.lab.wortiFeed={};
- var a=st.lab.wortiFeed;
- for(var k of ['answers','likes','saved','awarded','completed'])if(!a[k]||typeof a[k]!=='object')a[k]={};
- // Honor all past answers, including attempts saved before the gold status existed.
- for(var id of Object.keys(a.answers))if(a.answers[id]&&!a.completed[id])a.completed[id]=true;
- return a;
+ if(!st.lab.wortiFeed||typeof st.lab.wortiFeed!=='object')st.lab.wortiFeed={};
+ var d=st.lab.wortiFeed;
+ for(var k of ['answers','likes','saved','awarded','completed','seen','history','reviews'])
+  if(!d[k]||typeof d[k]!=='object')d[k]={};
+ // Transparent migration: old answers are preserved and count as attempts.
+ for(var id of Object.keys(d.answers)){
+  if(id.indexOf('~review')!==-1)continue;
+  if(d.answers[id]&&!d.completed[id])d.completed[id]=true;
+  if(d.answers[id]&&!d.history[id]){
+   var a=d.answers[id],at=Date.parse(a.when)||Date.now();
+   d.history[id]={attempts:1,errors:a.ok?0:1,firstAt:at,lastAt:at,lastCorrectAt:a.ok?at:0,delayedStreak:0,retainedAt:0};
+   if(!d.reviews[id])d.reviews[id]={dueAt:a.ok?at+DAY_MS:0,duePost:0};
+  }
+ }
+ return d;
 }
+
+var DAY_MS=86400000;
+function origin(p){return p.baseId||p.id}
+function cleanAnswer(value){
+ return String(value==null?'':value).normalize('NFC').replace(/[.!?;:،؛„“"'«»…]/g,'').replace(/\s+/g,' ').trim()
+}
+function stage(ch){
+ var d=feedData(),p='wrf:'+ch+':',success=0;
+ for(var id of Object.keys(d.history))if(id.startsWith(p)&&!id.includes('~')&&d.answers[id]?.ok)success++;
+ return success>=22?3:success>=7?2:1;
+}
+function chapterStats(ch){
+ var d=feedData(),prefix='wrf:'+ch+':',viewed=0,attempted=0,remembered=0,due=0,now=Date.now();
+ for(var id of Object.keys(d.seen))if(id.startsWith(prefix)&&!id.includes('~'))viewed++;
+ for(var id of Object.keys(d.completed))if(id.startsWith(prefix)&&!id.includes('~')&&d.completed[id])attempted++;
+ for(var id of Object.keys(d.history))if(id.startsWith(prefix)&&!id.includes('~')&&d.history[id]?.retainedAt)remembered++;
+ for(var id of Object.keys(d.reviews))if(id.startsWith(prefix)&&!id.includes('~')&&d.reviews[id]?.dueAt<=now)due++;
+ return {viewed,attempted,remembered,due,stage:stage(ch)};
+}
+function statsHTML(ch){
+ var s=chapterStats(ch);
+ return '<div class="wrf-mastery" id="wrfStats" aria-label="حصيلة التعلم">'+
+ '<div><b>'+s.viewed+'</b><small>👁 شفتي</small></div>'+
+ '<div><b>'+s.attempted+'</b><small>✍️ جاوبتي</small></div>'+
+ '<div><b>'+s.remembered+'</b><small>🧠 تذكرتي بعد نهار+</small></div>'+
+ '<div><b>'+s.due+'</b><small>↻ للمراجعة</small></div></div>'+
+ '<p class="wrf-stage-tip">LEVEL '+s.stage+' / 3 · '+(s.stage===1?'بدا بالاختيارات والتلميحات الاختيارية':s.stage===2?'دابا اختيارات أقل وكتابة أكثر':'تحدّي الاسترجاع: كتب من راسك بلا تلميحات')+'</p>';
+}
+function updateStats(){
+ var node=document.getElementById('wrfStats');
+ if(!node)return;
+ var h=statsHTML(feedChapter),box=document.createElement('div');box.innerHTML=h;
+ var fresh=box.querySelector('#wrfStats');
+ if(fresh)node.outerHTML=fresh.outerHTML;
+ var tip=document.querySelector('.wrf-stage-tip');if(tip)tip.textContent=box.querySelector('.wrf-stage-tip')?.textContent||'';
+}
+function markSeen(root){
+ var d=feedData();
+ if(d.seen[root])return;
+ d.seen[root]=Date.now();save();updateStats();
+}
+function watchNewPosts(){
+ if(!feedViewObserver)return;
+ document.querySelectorAll('.wrf-post').forEach(node=>{
+  if(node.dataset.tracked==='true')return;
+  node.dataset.tracked='true';
+  feedViewObserver.observe(node);
+ });
+}
+function stopDwell(){
+ for(var timer of feedDwell.values())clearTimeout(timer);
+ feedDwell.clear();
+}
+function startViewTracking(){
+ if(!('IntersectionObserver' in window))return;
+ feedViewObserver=new IntersectionObserver(entries=>{
+  for(var e of entries){
+   var el=e.target,root=el.dataset.root;
+   if(!root)continue;
+   if(e.isIntersecting&&e.intersectionRatio>=.5){
+    if(!feedDwell.has(el)&&!feedData().seen[root]){
+     var t=setTimeout(()=>{feedDwell.delete(el);
+      if(app.classList.contains('wrf-active')&&el.isConnected&&el.getBoundingClientRect().height>0)markSeen(root);
+     },800);
+     feedDwell.set(el,t);
+    }
+   }else if(feedDwell.has(el)){clearTimeout(feedDwell.get(el));feedDwell.delete(el)}
+  }
+ },{threshold:[0,.5,.75]});
+ watchNewPosts();
+}
+function reviewVersion(p){
+ var base=origin(p),d=feedData(),h=d.history[base]||{},number=(h.attempts||1);
+ var clone=Object.assign({},p,{
+  id:base+'~review'+number,baseId:base,review:true,
+  detail:p.detail
+ });
+ // A delayed test must demand recall rather than recognizing an old option.
+ if(p.kind==='vocab'||p.kind==='order'){
+  clone.kind='write';clone.prompt=p.kind==='vocab'?p.correct:p.prompt;
+  clone.correct=p.german||p.correct;clone.german=clone.correct;
+ }
+ return clone;
+}
+function dueReview(){
+ var d=feedData(),now=Date.now();
+ var ids=Object.keys(d.reviews).filter(id=>id.startsWith('wrf:'+feedChapter+':')&&!id.includes('~'));
+ ids.sort((a,b)=>(d.reviews[a].dueAt||0)-(d.reviews[b].dueAt||0));
+ for(var id of ids){
+  var r=d.reviews[id],p=feedPool.find(q=>q.id===id);
+  if(!p||feedReviewShown.has(id)||!r||r.dueAt>now||r.duePost>feedRendered)continue;
+  feedReviewShown.add(id);
+  var c=reviewVersion(p);feedPostById.set(c.id,c);
+  return c;
+ }
+ return null;
+}
+
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function ordered(items,seed){var a=items.slice(),n=hash(String(seed))||1;for(var i=a.length-1;i>0;i--){n^=n<<13;n^=n>>>17;n^=n<<5;var j=(n>>>0)%(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a}
 function pairsFor(ch){
@@ -36,24 +146,32 @@ function pairsFor(ch){
  return out;
 }
 function makePool(ch){
- var pairs=pairsFor(ch),c=COURSE[ch-1],q=[[],[],[],[],[]],nouns=[],seenN=new Set();
+ var pairs=pairsFor(ch),c=COURSE[ch-1],q=[[],[],[],[],[],[],[],[]],nouns=[],seenN=new Set();
  (c[2]||[]).forEach((e,i)=>{
   if(!Array.isArray(e)||!e[0]||!e[1])return;
   var answer=String(e[1]),opts=[answer,...String(e[2]||'').split('|').filter(Boolean)];
-  opts=[...new Set(opts)];
-  if(opts.length<2)return;
-  q[0].push({id:'wrf:'+ch+':g'+i,ch,kind:'grammar',prompt:String(e[0]),correct:answer,options:ordered(opts,'g'+ch+i),detail:String(e[3]||c[1]||''),german:String(e[0]).replace('___',answer)});
+  opts=[...new Set(opts)];if(opts.length<2)return;
+  var prompt=String(e[0]),right=prompt.replace('___',answer);
+  q[0].push({id:'wrf:'+ch+':g'+i,ch,kind:'grammar',prompt,correct:answer,options:ordered(opts,'g'+ch+i),detail:String(e[3]||c[1]||''),german:right});
+  var wrong=prompt.replace('___',opts.find(v=>v!==answer));
+  if(prompt.includes('___')&&wrong!==right&&wrong.length<150){
+   q[7].push({id:'wrf:'+ch+':e'+i,ch,kind:'error',prompt:'فين كاين الخطأ؟',correct:wrong,fixed:right,options:ordered([right,wrong],'err'+ch+i),detail:'التصحيح: '+right+' · '+String(e[3]||c[1]||''),german:right,example:wrong});
+  }
  });
  pairs.forEach(([de,ar],i)=>{
   var othersAr=[...new Set(pairs.filter(x=>x[1]!==ar).map(x=>x[1]))];
   var othersDe=[...new Set(pairs.filter(x=>x[0]!==de).map(x=>x[0]))];
   if(othersAr.length>=2)q[1].push({id:'wrf:'+ch+':v'+i,ch,kind:'vocab',prompt:de,correct:ar,options:ordered([ar,...ordered(othersAr,'d'+ch+i).slice(0,3)],'a'+ch+i),detail:de+' = '+ar,german:de});
   if(othersDe.length>=2)q[2].push({id:'wrf:'+ch+':r'+i,ch,kind:'reverse',prompt:ar,correct:de,options:ordered([de,...ordered(othersDe,'e'+ch+i).slice(0,3)],'b'+ch+i),detail:de+' = '+ar,german:de});
+  if(de.length<=110&&de.split(/\\s+/).length>=2&&de.split(/\\s+/).length<=14){
+   q[5].push({id:'wrf:'+ch+':w'+i,ch,kind:'write',prompt:ar,correct:de,detail:de+' = '+ar,german:de});
+   if(othersDe.length>=2)q[6].push({id:'wrf:'+ch+':l'+i,ch,kind:'listen',prompt:'🎧 سمع الجملة وركّز، ومن بعد جاوب',correct:de,options:ordered([de,...ordered(othersDe,'listen'+ch+i).slice(0,3)],'l'+ch+i),detail:de+' = '+ar,german:de});
+  }
  });
  DAYS.filter(d=>Number(d.c)===ch).forEach(d=>(d.n||[]).forEach(([de,ar])=>{
   if(typeof de!=='string'||!/^(der|die|das) /i.test(de))return;
-  var m=de.match(/^(der|die|das) (.+)$/i);if(!m)return;
-  if(seenN.has(de))return;seenN.add(de);nouns.push({id:'wrf:'+ch+':a'+nouns.length,ch,kind:'article',prompt:m[2],correct:m[1].toLowerCase(),options:ordered(['der','die','das'],'art'+de),detail:de+' = '+String(ar||''),german:de,subtitle:String(ar||'')});
+  var m=de.match(/^(der|die|das) (.+)$/i);if(!m||seenN.has(de))return;
+  seenN.add(de);nouns.push({id:'wrf:'+ch+':a'+nouns.length,ch,kind:'article',prompt:m[2],correct:m[1].toLowerCase(),options:ordered(['der','die','das'],'art'+de),detail:de+' = '+String(ar||''),german:de,subtitle:String(ar||'')});
  }));
  q[3]=nouns;
  var ordSeen=new Set();
@@ -68,7 +186,9 @@ function makePool(ch){
  while(more){more=false;for(var b of q){if(b.length){merged.push(b.shift());more=true}}}
  return merged;
 }
-function totalAnswered(ch){var p='wrf:'+ch+':',d=feedData(),a=0,b=0;Object.keys(d.answers).forEach(k=>{if(k.startsWith(p)){a++;if(d.answers[k].ok)b++}});return {a,b}}
+function totalAnswered(ch){
+ var s=chapterStats(ch);return {a:s.attempted,b:Object.keys(feedData().answers).filter(id=>id.startsWith('wrf:'+ch+':')&&!id.includes('~')&&feedData().answers[id]?.ok).length};
+}
 function storyStrip(selected){
  return '<div class="wrf-storystrip" aria-label="اختار الفصل">'+COURSE.map((c,i)=>{
   var n=i+1;return '<button type="button" class="wrf-story" data-action="chapter" data-ch="'+n+'" aria-current="'+(selected===n?'true':'false')+'"><span class="wrf-storyring"><span>'+n+'</span></span><small>Kapitel '+n+'</small></button>';
