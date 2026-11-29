@@ -167,7 +167,7 @@
 .wrf-mastery b{display:block;font:900 clamp(19px,4vw,29px)/1.15 system-ui;color:#e0ff83;font-variant-numeric:tabular-nums}
 .wrf-mastery small{display:block;margin-top:5px;font:700 10px/1.55 system-ui;color:#a8b9ab}
 .wrf-stage-tip{margin:0 5px 20px;font:750 12px/1.7 system-ui;color:#c6d7b6}
-.wrf-challenge-level{display:inline-flex;margin-top:13px;border:1px solid #647451;border-radius:50px;padding:4px 10px;background:#273b2f;color:#d6f99c;font:850 10px system-ui;letter-spacing:.04em}
+
 .wrf-review-post{border-color:#88b5dd;box-shadow:0 0 0 1px #a2d4f830,0 12px 32px #0004}
 .wrf-review-post .wrf-post-top{background:linear-gradient(125deg,#1e3240,#132426)}
 .wrf-review-post .wrf-post-body{background:radial-gradient(circle at 15% 10%,#96d5ff18,transparent 53%),linear-gradient(130deg,#152b31,#18221f)}
@@ -284,27 +284,16 @@
 .wrf-post.wrf-rank-2 .wrf-category{color:#e8f1fa}
 .wrf-post.wrf-rank-1 .wrf-category{color:#f8c89f}
 .wrf-post.wrf-rank-3 .wrf-category,.wrf-post.wrf-rank-4 .wrf-category{color:#fff0ad}
-.wrf-medal-rail{
- direction:rtl;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
- gap:6px;margin-top:15px;padding:8px 7px;
- border:1px solid #ffffff1b;background:#0e181bd1;
- border-radius:13px;
-}
-.wrf-medal-cell{
- display:flex;flex-direction:column;align-items:center;justify-content:center;
- gap:2px;min-width:0;min-height:42px;border:1px solid #404c48;
- border-radius:9px;background:#192422;color:#76837c;
- font:850 10px/1.3 system-ui;
- opacity:.45;white-space:nowrap;
-}
-.wrf-medal-cell>span:first-child{font-size:19px;line-height:1.15;filter:grayscale(.8)}
-.wrf-medal-cell.is-unlocked{opacity:1;background:linear-gradient(150deg,#ffffff10,#162020)}
-.wrf-medal-cell.is-unlocked>span:first-child{filter:none}
-.wrf-medal-cell.wrf-medal-1.is-unlocked{border-color:#d19a69;color:#f2c397;background:#352922}
-.wrf-medal-cell.wrf-medal-2.is-unlocked{border-color:#bacddc;color:#e2edf5;background:#263238}
-.wrf-medal-cell.wrf-medal-3.is-unlocked{border-color:#f0d06b;color:#fff2b0;background:#3b3222}
-.wrf-medal-cell.wrf-medal-4.is-unlocked{border-color:#fff1a1;color:#fff8d4;background:linear-gradient(120deg,#36301e,#233d44)}
-.wrf-medal-cell.is-current{outline:2px solid currentColor;outline-offset:1px}
+
+
+
+
+
+
+
+
+
+
 .wrf-medal-summary{
  direction:rtl;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
  margin:8px 0 20px;
@@ -319,15 +308,15 @@
 .wrf-summary-2{color:#dce8f1!important;border-color:#90a8b4!important;background:#202d33!important}
 .wrf-summary-3{color:#ffe69b!important;border-color:#ba9840!important;background:#322a1e!important}
 .wrf-summary-4{color:#fff3bd!important;border-color:#f5e4a6!important;background:linear-gradient(120deg,#332d1d,#21383b)!important}
-.wrf-level-result{margin-top:9px;color:#fff1b9;font-size:13px;font-weight:900}
-.wrf-post.wrf-rank-1 .wrf-level-result{color:#ffd4af}
-.wrf-post.wrf-rank-2 .wrf-level-result{color:#e0eff9}
-.wrf-post.wrf-rank-4 .wrf-level-result{color:#fff6bb}
+
+
+
+
 @keyframes wrfDiamondGlow{from{background-position:0% center}to{background-position:200% center}}
 @media(max-width:420px){
- .wrf-medal-rail{gap:4px;padding:7px 4px}
- .wrf-medal-cell{font-size:9px;min-height:43px}
- .wrf-medal-cell>span:first-child{font-size:18px}
+
+
+
  .wrf-medal-summary{gap:5px}
  .wrf-medal-summary>span{font-size:10px}
  .wrf-rank-badge{font-size:10px!important;padding:5px 7px!important}
