@@ -4,7 +4,7 @@
  */
 (function(){
 'use strict';
-var feedChapter=0, feedView='all', feedCursor=0, feedPool=[], feedEligible=[], feedObserver=null, feedViewObserver=null, feedOrder=new Map(), feedPostById=new Map(), feedReviewShown=new Set(), feedDwell=new Map(), feedHints=new Set(), feedRendered=0, feedRepeatCounts=new Map(), feedLastReview=-99;
+var feedChapter=0, feedView='all', feedCursor=0, feedPool=[], feedEligible=[], feedObserver=null, feedViewObserver=null, feedOrder=new Map(), feedPostById=new Map(), feedReviewShown=new Set(), feedDwell=new Map(), feedRendered=0, feedLastReview=-99;
 var BATCH=6;
 var AUTHORS={
  grammar:['Worti','🐻','@worti.grammatik','GRAMMATIK','كمّل الفراغ وركز على القاعدة.'],
@@ -21,78 +21,37 @@ function feedData(){
  structure();
  if(!st.lab.wortiFeed||typeof st.lab.wortiFeed!=='object')st.lab.wortiFeed={};
  var d=st.lab.wortiFeed;
- for(var k of ['answers','likes','saved','awarded','completed','seen','history','reviews','mastery','rankRewards'])
-  if(!d[k]||typeof d[k]!=='object')d[k]={};
- // Transparent migration: old answers are preserved and count as attempts.
+ // Keep legacy mastery and rankRewards in storage unchanged: old progress
+ // must not be deleted, but no rankings or XP tiers are displayed or used.
+ for(var key of ['answers','likes','saved','awarded','completed','seen','history','reviews'])
+  if(!d[key]||typeof d[key]!=='object')d[key]={};
  for(var id of Object.keys(d.answers)){
-  if(id.indexOf('~review')!==-1)continue;
-  if(d.answers[id]&&!d.completed[id])d.completed[id]=true;
-  if(d.answers[id]&&!d.history[id]){
-   var a=d.answers[id],at=Date.parse(a.when)||Date.now();
-   d.history[id]={attempts:1,errors:a.ok?0:1,firstAt:at,lastAt:at,lastCorrectAt:a.ok?at:0,delayedStreak:0,retainedAt:0};
-   if(!d.reviews[id])d.reviews[id]={dueAt:a.ok?at+DAY_MS:0,duePost:0};
+  if(id.includes('~'))continue;
+  var record=d.answers[id];if(!record)continue;
+  if(!d.completed[id])d.completed[id]=true;
+  if(!d.history[id]){
+   var when=Date.parse(record.when)||Date.now();
+   d.history[id]={attempts:1,errors:record.ok?0:1,firstAt:when,lastAt:when,lastCorrectAt:record.ok?when:0,delayedStreak:0,retainedAt:0};
   }
-  // Migrate prior progress conservatively. Attempts alone earn no medal.
-  // A previously verified delayed, unaided recall may keep diamond mastery.
-  if(d.answers[id]&&!d.mastery[id]){
-   var old=d.answers[id],retained=d.history[id]?.retainedAt||0;
-   var trusted=!!(old.ok&&retained&&old.recall&&!old.assisted);
-   d.mastery[id]={rank:trusted?4:old.ok?1:0,earnedAt:old.ok?Date.parse(old.when)||Date.now():0,diamondAt:trusted?retained:0};
-  }
- }
- // Avoid paying existing XP rewards again when upgrading from the old Feed.
- for(var id of Object.keys(d.mastery))if(d.rankRewards[id]==null){
-  var rank=Number(d.mastery[id]?.rank||0);
-  d.rankRewards[id]=d.awarded[id]?Math.max(1,rank):0;
  }
  return d;
 }
-
 var DAY_MS=86400000;
 function origin(p){return p.baseId||p.id}
 function cleanAnswer(value){
- return String(value==null?'':value).normalize('NFC').replace(/[.!?;:،؛„“"'«»…]/g,'').replace(/\s+/g,' ').trim()
+ return String(value==null?'':value).normalize('NFC')
+ .replace(/[.!?;:،؛„“"'«»…]/g,'').replace(/\s+/g,' ').trim();
 }
-function stage(ch){
- var d=feedData(),p='wrf:'+ch+':',success=0;
- for(var id of Object.keys(d.history))if(id.startsWith(p)&&!id.includes('~')&&d.answers[id]?.ok)success++;
- return success>=22?3:success>=7?2:1;
-}
-
-var RANK_XP=[0,5,10,15,25];
-var RANKS=[
- {id:0,title:'محاولة',emoji:'↻',short:'تجربة'},
- {id:1,title:'فضي',emoji:'🥈',short:'فضي'},
- {id:2,title:'ذهبي',emoji:'🥇',short:'ذهبي'},
- {id:3,title:'بلاتيني',emoji:'🏆',short:'بلاتيني'},
- {id:4,title:'ماسي ذهبي',emoji:'💎',short:'ماسي'}
-];
-function medalRank(p){
- var x=feedData().mastery[typeof p==='string'?p:origin(p)];
- var n=typeof x==='number'?x:Number(x?.rank||0);
- return Number.isFinite(n)?Math.min(4,Math.max(0,n)):0;
-}
-function medalBadge(rank,completed){
- var v=RANKS[rank];
- if(!rank)return completed?'<span class="wrf-activity wrf-complete-label wrf-attempt-label">↻ جاوبتي عليه</span>':'<span class="wrf-activity">✳ تدريب تفاعلي</span>';
- return '<span class="wrf-activity wrf-complete-label wrf-rank-badge wrf-medal-'+rank+'">'+v.emoji+' '+v.title+'</span>';
-}
-function medalsSummary(ch){
- var d=feedData(),counts=[0,0,0,0,0],p='wrf:'+ch+':';
- for(var id of Object.keys(d.mastery)){
-  if(id.startsWith(p)&&!id.includes('~'))counts[medalRank(id)]++;
- }
- return '<div class="wrf-medal-summary" aria-label="الرتب اللي ربحتي فهاد الفصل">'+RANKS.slice(1).map(v=>
- '<span class="wrf-summary-'+v.id+'">'+v.emoji+' '+v.short+' <b>'+counts[v.id]+'</b></span>').join('')+'</div>';
-}
-
 function chapterStats(ch){
  var d=feedData(),prefix='wrf:'+ch+':',viewed=0,attempted=0,remembered=0,due=0,now=Date.now();
  for(var id of Object.keys(d.seen))if(id.startsWith(prefix)&&!id.includes('~'))viewed++;
  for(var id of Object.keys(d.completed))if(id.startsWith(prefix)&&!id.includes('~')&&d.completed[id])attempted++;
  for(var id of Object.keys(d.history))if(id.startsWith(prefix)&&!id.includes('~')&&d.history[id]?.retainedAt)remembered++;
- for(var id of Object.keys(d.reviews))if(id.startsWith(prefix)&&!id.includes('~')&&d.reviews[id]?.dueAt<=now)due++;
- return {viewed,attempted,remembered,due,stage:stage(ch)};
+ for(var id of Object.keys(d.reviews)){
+  if(!id.startsWith(prefix)||id.includes('~'))continue;
+  if(d.reviews[id]?.dueAt<=now)due++;
+ }
+ return {viewed,attempted,remembered,due};
 }
 function statsHTML(ch){
  var s=chapterStats(ch);
@@ -100,30 +59,25 @@ function statsHTML(ch){
  '<div><b data-metric="viewed">'+s.viewed+'</b><small>👁 شفتي</small></div>'+
  '<div><b data-metric="attempted">'+s.attempted+'</b><small>✍️ جاوبتي</small></div>'+
  '<div><b data-metric="remembered">'+s.remembered+'</b><small>🧠 تذكرتي بعد نهار+</small></div>'+
- '<div><b data-metric="due">'+s.due+'</b><small>↻ للمراجعة</small></div></div>'+
- '<p class="wrf-stage-tip">كل ظهور ديال البوست = تمرين واحد. فضي ← ذهبي ← بلاتيني ← ماسي ذهبي. كمل Scroll وغادي يرجع نفس البوست بعد 6 بوستات بنوع آخر.</p>'+
- medalsSummary(ch);
+ '<div><b data-metric="due">'+s.due+'</b><small>↻ للمراجعة</small></div></div>';
 }
 function updateStats(){
- var node=document.getElementById('wrfStats');if(!node)return;
- var s=chapterStats(feedChapter);
- for(var k of ['viewed','attempted','remembered','due']){
-  var el=node.querySelector('[data-metric="'+k+'"]');if(el)el.textContent=s[k];
+ var s=chapterStats(feedChapter),node=document.getElementById('wrfStats');
+ if(node)for(var k of ['viewed','attempted','remembered','due']){
+  var metric=node.querySelector('[data-metric="'+k+'"]');if(metric)metric.textContent=s[k];
  }
- var ct=document.querySelector('.wrf-count');if(ct)ct.textContent='✓ '+s.attempted+' مجاوَب';
- var medals=document.querySelector('.wrf-medal-summary');if(medals)medals.outerHTML=medalsSummary(feedChapter);
+ var count=document.querySelector('.wrf-count');
+ if(count)count.textContent='✓ '+s.attempted+' بوست مجاوَب';
 }
-function markSeen(root){
- var d=feedData();
- if(d.seen[root])return;
- d.seen[root]=Date.now();save();updateStats();
+function markSeen(base){
+ var d=feedData();if(d.seen[base])return;
+ d.seen[base]=Date.now();save();updateStats();
 }
 function watchNewPosts(){
  if(!feedViewObserver)return;
  document.querySelectorAll('.wrf-post').forEach(node=>{
   if(node.dataset.tracked==='true')return;
-  node.dataset.tracked='true';
-  feedViewObserver.observe(node);
+  node.dataset.tracked='true';feedViewObserver.observe(node);
  });
 }
 function stopDwell(){
@@ -134,38 +88,34 @@ function startViewTracking(){
  if(!('IntersectionObserver' in window))return;
  feedViewObserver=new IntersectionObserver(entries=>{
   for(var e of entries){
-   var el=e.target,root=el.dataset.root;
-   if(!root)continue;
+   var el=e.target,base=el.dataset.root;if(!base)continue;
    if(e.isIntersecting&&e.intersectionRatio>=.5){
-    if(!feedDwell.has(el)&&!feedData().seen[root]){
-     var t=setTimeout(()=>{feedDwell.delete(el);
-      if(app.classList.contains('wrf-active')&&el.isConnected&&el.getBoundingClientRect().height>0)markSeen(root);
-     },800);
-     feedDwell.set(el,t);
+    if(!feedDwell.has(el)&&!feedData().seen[base]){
+     var timer=setTimeout(()=>{
+      feedDwell.delete(el);
+      if(app.classList.contains('wrf-active')&&el.isConnected&&el.getBoundingClientRect().height>0)
+       markSeen(base);
+     },800);feedDwell.set(el,timer);
     }
    }else if(feedDwell.has(el)){clearTimeout(feedDwell.get(el));feedDwell.delete(el)}
   }
- },{threshold:[0,.5,.75]});
- watchNewPosts();
+ },{threshold:[0,.5,.75]});watchNewPosts();
 }
 function reviewVersion(p){
- var base=origin(p),d=feedData(),h=d.history[base]||{},number=(h.attempts||1);
- // Always keep the same original exercise. Each reappearance changes the
- // training mode, not the source chapter or the post's content identity.
- return Object.assign({},p,{
-  id:base+'~review'+number,baseId:base,review:true,detail:p.detail
- });
+ var base=origin(p),d=feedData(),number=(d.history[base]?.attempts||1);
+ // One post = one exercise format, even when revisited for spaced practice.
+ return Object.assign({},p,{id:base+'~revision'+number,baseId:base,review:true});
 }
 function dueReview(){
  if(feedRendered-feedLastReview<6)return null;
- var d=feedData(),now=Date.now();
- var ids=Object.keys(d.reviews).filter(id=>id.startsWith('wrf:'+feedChapter+':')&&!id.includes('~'));
+ var d=feedData(),now=Date.now(),prefix='wrf:'+feedChapter+':';
+ var ids=Object.keys(d.reviews).filter(id=>id.startsWith(prefix)&&!id.includes('~'));
  ids.sort((a,b)=>(d.reviews[a]?.duePost||0)-(d.reviews[b]?.duePost||0));
- for(var id of ids){
-  var r=d.reviews[id],p=feedPool.find(q=>q.id===id);
-  if(!p||feedReviewShown.has(id)||!r||r.dueAt>now||r.duePost>feedRendered)continue;
-  feedReviewShown.add(id);feedLastReview=feedRendered;
-  var c=reviewVersion(p);feedPostById.set(c.id,c);return c;
+ for(var base of ids){
+  var review=d.reviews[base],post=feedPool.find(p=>p.id===base);
+  if(!post||!review||feedReviewShown.has(base)||review.dueAt>now||review.duePost>feedRendered)continue;
+  feedReviewShown.add(base);feedLastReview=feedRendered;
+  var result=reviewVersion(post);feedPostById.set(result.id,result);return result;
  }
  return null;
 }
@@ -240,7 +190,7 @@ window.wrFeedBindHome=function(){
 function teardown(){
  if(feedObserver){feedObserver.disconnect();feedObserver=null}
  if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
- stopDwell();feedOrder.clear();feedPostById.clear();feedReviewShown.clear();feedHints.clear();feedRepeatCounts.clear();
+ stopDwell();feedOrder.clear();feedPostById.clear();feedReviewShown.clear();
 }
 function header(title){
  return '<div class="wrf-top"><button type="button" class="wrf-back" data-action="home">↩ الرئيسية</button><div><span class="wrf-top-label">SPEKTRUM LAB · SOCIAL LEARNING</span><strong>'+title+'</strong></div><span aria-hidden="true" style="font-size:21px">✦</span></div>';
@@ -256,8 +206,8 @@ window.wrFeedHub=open;
 function renderPicker(){
  app.innerHTML='<div class="wrf-shell">'+header('Worti Feed')+
  '<div class="wrf-chapterhead"><span class="wrf-kicker">EXPLORE · 12 KAPITEL</span><h1>تعلم الألمانية وانت كتسكرولي ✨</h1><p>12 Feeds منفصلين. اختار Kapitel باش تشوف غير التمارين ديالو.</p></div>'+
- storyStrip(0)+'<div class="wrf-note">✦ الشخصيات تعليمية افتراضية. التمارين من محتوى كل فصل، والغلط كيرجع للمراجعة وسط الـScroll.</div>'+
- '<div class="wrf-selhead"><h2>اختار الفصل ديالك</h2><p>استماع، كتابة، تصحيح الأخطاء، ومستويات كتزاد حسب التقدم.</p></div>'+
+ storyStrip(0)+'<div class="wrf-note">✦ هادو حسابات تعليمية افتراضية داخل Wortreise، ماشي منشورات ناس حقيقيين. التمارين ديال كل فصل بوحدو.</div>'+
+ '<div class="wrf-selhead"><h2>اختار الفصل ديالك</h2><p>كل شخصية كتشارك بوستات بطريقة مختلفة: اختيارات، ترتيب الكلمات، استماع، كتابة وتصحيح الأخطاء.</p></div>'+
  '<div class="wrf-chapters">'+COURSE.map((c,i)=>{var n=i+1,t=chapterStats(n);return '<button type="button" class="wrf-chaptercard" data-action="chapter" data-ch="'+n+'"><b>Kapitel '+n+'</b><strong>'+safe(c[0])+'</strong><small>👁 '+t.viewed+' شفتي · ✍️ '+t.attempted+' جاوبتي · 🧠 '+t.remembered+' تذكرتي</small></button>'}).join('')+'</div></div>';
  app.querySelector('.wrf-shell').addEventListener('click',handleClick);
 }
@@ -270,31 +220,24 @@ function filtered(){
 function renderChapter(){
  stopDwell();if(feedObserver){feedObserver.disconnect();feedObserver=null}
  if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
- feedReviewShown.clear();feedPostById.clear();feedOrder.clear();feedHints.clear();
+ feedReviewShown.clear();feedPostById.clear();feedOrder.clear();
  feedPool=makePool(feedChapter);for(var p of feedPool)feedPostById.set(p.id,p);
  feedEligible=filtered();feedCursor=0;feedRendered=0;feedLastReview=-99;
- var data=feedData(),now=Date.now();
- for(var id of Object.keys(data.reviews))if(id.startsWith('wrf:'+feedChapter+':')){
-  var rv=data.reviews[id];if(rv&&rv.dueAt<=now&&rv.duePost>6)rv.duePost=6;
- }
- // Restore progression for older completed posts, with a gap after entering.
- for(var p of feedPool){
-  var base=p.id,rank=medalRank(base);
-  if(rank>0&&rank<4&&data.answers[base]){
-   var oldRecord=data.answers[base];
-   if(oldRecord.flowVersion!==5&&!data.mastery[base]?.flowV5Migrated){
-    data.reviews[base]={dueAt:now,duePost:6};
-    data.mastery[base].flowV5Migrated=true;
-   }else if(!data.reviews[base]){
-    data.reviews[base]={dueAt:now,duePost:6};
-   }
-  }
+var data=feedData(),now=Date.now();
+ // Stop legacy four-level queues from forcing completed posts to reappear.
+ // Preserve old answers and XP; only current genuine mistakes may resurface.
+ for(var post of feedPool){
+  var old=data.answers[post.id];
+  if(!old){continue}
+  if(old.ok&&data.reviews[post.id])delete data.reviews[post.id];
+  if(!old.ok&&(!data.reviews[post.id]||data.reviews[post.id].dueAt>now+DAY_MS))
+   data.reviews[post.id]={dueAt:now,duePost:6};
  }
  var c=COURSE[feedChapter-1],t=chapterStats(feedChapter);
  app.innerHTML='<div class="wrf-shell">'+header('Worti Feed · '+feedChapter)+
- '<div class="wrf-chapterhead"><span class="wrf-kicker">KAPITEL '+feedChapter+' · DEIN SMART FEED</span><h1>'+safe(c[0])+'</h1><p>كل بوست من هاد الفصل فقط. الغلط كيرجع وسط Scroll، والتذكر من بعد نهار كيتحسب بوحدو.</p></div>'+
+ '<div class="wrf-chapterhead"><span class="wrf-kicker">KAPITEL '+feedChapter+' · DEIN FEED</span><h1>'+safe(c[0])+'</h1><p>كل حساب كينشر تمرين مختلف من هاد الفصل. جاوب، شوف التصحيح وكمّل Scroll.</p></div>'+
  storyStrip(feedChapter)+statsHTML(feedChapter)+
- '<div class="wrf-controls"><div class="wrf-pills"><button type="button" data-action="filter" data-filter="all" aria-pressed="'+(feedView==='all')+'">📱 الكل + المراجعة</button><button type="button" data-action="filter" data-filter="new" aria-pressed="'+(feedView==='new')+'">✨ مازال</button><button type="button" data-action="filter" data-filter="saved" aria-pressed="'+(feedView==='saved')+'">🔖 المحفوظات</button></div><span class="wrf-count">✓ '+t.attempted+' مجاوَب</span></div>'+
+ '<div class="wrf-controls"><div class="wrf-pills"><button type="button" data-action="filter" data-filter="all" aria-pressed="'+(feedView==='all')+'">📱 كل البوستات</button><button type="button" data-action="filter" data-filter="new" aria-pressed="'+(feedView==='new')+'">✨ مازال</button><button type="button" data-action="filter" data-filter="saved" aria-pressed="'+(feedView==='saved')+'">🔖 المحفوظات</button></div><span class="wrf-count">✓ '+t.attempted+' بوست مجاوَب</span></div>'+
  '<div class="wrf-posts" id="wrfPosts" role="feed" aria-label="تمارين الفصل '+feedChapter+'"></div>'+
  '<div class="wrf-bottom"><button type="button" class="wrf-more" id="wrfMore" data-action="more">↓ بوستات أخرى</button><span id="wrfEndNote">سكرولي باش يبان ليك المزيد</span></div></div>';
  var shell=app.querySelector('.wrf-shell');shell.addEventListener('click',handleClick);shell.addEventListener('submit',handleSubmit);
