@@ -308,8 +308,8 @@ function renderPost(p,instance){
  var dir=['grammar','vocab','article'].includes(p.kind)?'de':'ar';
  var prompt=p.kind==='error'&&typed?'صحّح هاد الجملة: '+p.example:p.prompt;
  var description={grammar:'اختار أو كتب الكلمة الناقصة',vocab:'شنو معنى هاد الجملة؟',reverse:'ترجم هاد العبارة للألمانية',article:'اختار الأداة الصحيحة',order:'رتب الكلمات بالترتيب الصحيح',listen:'🔊 سمع الجملة ثم جاوب',write:'كتب الجملة بالألمانية من الذاكرة',error:typed?'اكتب التصحيح الكامل':'شكون فيهم الجملة اللي فيها خطأ؟'}[p.kind];
- var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+(record.ok?'✓ برافو، جواب صحيح!':'↻ راجع الجواب وعاود جرّب')+'</b>'+
- '<p dir="auto">'+safe(expectedText)+'</p><small dir="auto">'+safe(p.detail||'')+'</small></div>'+
+ var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+(record.ok?(p.kind==='error'&&!typed?'✓ عرفتي الجملة اللي فيها الخطأ!':'✓ برافو، جواب صحيح!'):'↻ راجع الجواب وعاود جرّب')+'</b>'+
+ '<p dir="auto">'+safe(p.kind==='error'&&!typed?'✅ '+p.fixed:expectedText)+'</p><small dir="auto">'+safe(p.detail||'')+'</small></div>'+
  '<button type="button" class="wrf-more" style="margin-top:10px!important" data-action="retry">↻ عاود هاد التمرين</button>':'';
  var content='';
  if(isOrder)content=orderMarkup(p,!!record);
@@ -355,7 +355,7 @@ function answered(p,choice,ok){
  h.attempts=(h.attempts||0)+1;h.lastAt=now;
  if(ok){
   h.lastCorrectAt=now;
-  if(elapsed>=DAY_MS&&genuineRecall&&unassisted){
+  if(elapsed>=DAY_MS&&p.review&&genuineRecall&&unassisted){
    h.retainedAt=now;h.delayedStreak=Math.min(6,(h.delayedStreak||0)+1);
   }
  }else{h.errors=(h.errors||0)+1;h.delayedStreak=0;h.retainedAt=0}
