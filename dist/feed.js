@@ -157,6 +157,7 @@ function queueReviewedPost(post){
  feedEligible.splice(position,0,original);
 }
 function removeAnsweredPost(id){
+ var completedPost=feedPostById.get(id);
  document.querySelectorAll('.wrf-post').forEach(node=>{
   if(node.dataset.post!==id)return;
   if(feedViewObserver)feedViewObserver.unobserve(node);
@@ -166,8 +167,13 @@ function removeAnsweredPost(id){
  });
  feedPendingHides.delete(id);
  feedCurrentResults.delete(id);
- // Don't inject new cards at the top or jump the reader's position.
- // Existing infinite scrolling / More control will append at the bottom.
+ // In the review hub, don't make a duplicate card available before
+ // its predecessor disappears after two subsequent answers and scroll.
+ if(feedChapter===14&&completedPost){
+  queueReviewedPost(completedPost);
+  appendMore();
+ }
+ // Other chapters continue via the existing bottom-feed pagination.
 }
 function checkPendingHides(){
  if(!feedPendingHides.size||!app.classList.contains('wrf-active'))return;
@@ -509,7 +515,6 @@ function answered(p,choice,ok){
  // In Meine Antworten it instead re-enters the shuffled queue below.
  d.reviews[base]={dueAt:now+COOLDOWN_MS,duePost:0,flowVersion:8};
  feedReturnShown.delete(base);
- if(feedChapter===14)queueReviewedPost(p);
  var card=[...document.querySelectorAll('.wrf-post')].find(el=>el.dataset.post===p.id);
  var position=card?Number(card.dataset.instance):feedRendered-1;
  if(!Number.isFinite(position)||position<0)position=feedRendered-1;
