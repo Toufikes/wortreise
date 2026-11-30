@@ -529,6 +529,8 @@ function repaint(id){
     button.style.pointerEvents='none';
    });
    if(p.kind==='order'){
+    var orderedLine=el.querySelector('.wrf-orderline');
+    if(orderedLine)orderedLine.textContent=record.choice;
     el.querySelectorAll('.wrf-token,[data-action="undo"],[data-action="reset"]').forEach(button=>{
      button.setAttribute('aria-disabled','true');button.style.pointerEvents='none';
     });
