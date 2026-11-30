@@ -34,3 +34,5 @@ The GitHub repo is a static source export, not necessarily a complete copy of al
 The old Netlify project `wortreise-toufik-v2` was confirmed absent from the connected Netlify account on 29 Nov 2026. The legacy GitHub branch `design/portfolio-v2-lime` may still remain as historical source, but is NOT used by Cloudflare. Its deletion, if desired, is a separate housekeeping action.
 
 See `PROJECT_BOUNDARIES.md` for audit information and protected deletion steps.
+
+**Worti Feed V9 update:** A completed post remains in the timeline for immediate correction and disappears only after the user answers two distinct later posts **and** scrolls past the completed card. The 30-minute cooldown, answered-posts chapter, attempt counters and progress storage remain unchanged.

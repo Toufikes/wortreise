@@ -109,3 +109,27 @@ and answers/reviews shared between Kapitel 13 and the original Kapitel.
   Likes, saves, answer history, and past XP are preserved.
 - Kapitel 13 stays a completely separate random-mix entry; existing
   chapter-specific behavior and styling are preserved.
+
+## V9 — scroll-continuous, two-later-answers disappearance rule
+
+The **immediate timer-based removal** from V8 has been replaced.
+After submitting an answer, the result card remains visible in its
+current position. It disappears **only when both** conditions hold:
+
+1. The learner has answered **two distinct posts with larger timeline
+   indices** (i.e. two different posts further down the feed).
+2. The original answered card is **fully above the viewport** after
+   scrolling; never remove the card while it is still visible.
+
+The trigger is recalculated after every answer and on each scroll event.
+Do not count earlier answers, or a repeated appearance of the same base
+post as one of the two. After disappearance, the existing behavior
+continues: the post can reappear after 30 minutes in its original
+chapter/mixed feed, or be encountered again later in the answered
+post review chapter. If the cooldown ends *before* the old card is
+dismissed, keep that post out of the return candidate pool until it
+really disappears, preventing duplicates.
+
+The removed post is already offscreen. No scroll-to-top is performed
+and the page's existing infinite scrolling is preserved. The
+2.6-second timeout is removed entirely. No database changes.

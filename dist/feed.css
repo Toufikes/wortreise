@@ -218,3 +218,12 @@
  .wrf-attempt-count{font-size:10px;padding:4px 6px}
  .wrf-post-meta{max-width:120px;gap:4px}
 }
+
+
+/* V9: answer stays on the feed while two newer posts are answered. */
+.wrf-scroll-note{
+ margin:12px 0 0;padding:10px 0 0;
+ border-top:1px solid #9bb67533;
+ color:#b2caa9;font:700 12px/1.65 system-ui;
+}
+.wrf-post.wrf-leaving{pointer-events:none}
