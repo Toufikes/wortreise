@@ -7,7 +7,7 @@
 var feedChapter=0, feedView='all', feedCursor=0, feedPool=[], feedEligible=[], feedObserver=null, feedViewObserver=null, feedOrder=new Map(), feedPostById=new Map(), feedReviewShown=new Set(), feedDwell=new Map(), feedRendered=0, feedLastReview=-99;
 var BATCH=6, feedMixSeed=0, feedVisitNonce=0, feedAppearanceSeq=0, feedLastReturn=-99;
 var COOLDOWN_MS=30*60*1000;
-var feedCurrentResults=new Map(), feedShownBase=new Set(), feedReturnShown=new Set(), feedPendingHides=new Map(), feedPollTimer=null, feedScrollWatching=false;
+var feedCurrentResults=new Map(), feedShownBase=new Set(), feedReturnShown=new Set(), feedPendingHides=new Map(), feedPollTimer=null, feedScrollWatching=false, feedLastManualMotion=0;
 var AUTHORS={
  grammar:['Worti','🐻','@worti.grammatik','GRAMMATIK','كمّل الفراغ وركز على القاعدة.'],
  vocab:['Mila','🌿','@mila.wortschatz','WORTSCHATZ','اختار المعنى الصحيح ديال هاد العبارة.'],
@@ -195,12 +195,23 @@ function noteLaterAnswer(base,position){
 }
 function queueHideAfterTwo(p,position){
  feedPendingHides.set(p.id,{base:origin(p),position,after:new Set()});
- checkPendingHides();
 }
-function onFeedScroll(){checkPendingHides()}
+function onFeedGesture(){feedLastManualMotion=Date.now()}
+function onFeedKeyboard(ev){
+ if(['ArrowDown','ArrowUp','PageDown','PageUp',' ','End','Home'].includes(ev.key))
+  onFeedGesture();
+}
+function onFeedScroll(){
+ // A tap on a choice is not a scroll gesture. Ignore layout-induced
+ // scroll events caused by opening feedback or closing the keyboard.
+ if(feedLastManualMotion&&Date.now()-feedLastManualMotion<1500)checkPendingHides();
+}
 function startFeedScroll(){
  if(feedScrollWatching)return;
  window.addEventListener('scroll',onFeedScroll,{passive:true});
+ window.addEventListener('touchmove',onFeedGesture,{passive:true});
+ window.addEventListener('wheel',onFeedGesture,{passive:true});
+ window.addEventListener('keydown',onFeedKeyboard);
  feedScrollWatching=true;
 }
 
@@ -299,7 +310,14 @@ function teardown(){
  if(feedObserver){feedObserver.disconnect();feedObserver=null}
  if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
  if(feedPollTimer){clearInterval(feedPollTimer);feedPollTimer=null}
- if(feedScrollWatching){window.removeEventListener('scroll',onFeedScroll);feedScrollWatching=false}
+ if(feedScrollWatching){
+  window.removeEventListener('scroll',onFeedScroll);
+  window.removeEventListener('touchmove',onFeedGesture);
+  window.removeEventListener('wheel',onFeedGesture);
+  window.removeEventListener('keydown',onFeedKeyboard);
+  feedScrollWatching=false
+ }
+ feedLastManualMotion=0;
  feedPendingHides.clear();
  stopDwell();feedOrder.clear();feedPostById.clear();feedReviewShown.clear();
  feedCurrentResults.clear();feedShownBase.clear();feedReturnShown.clear();
@@ -426,6 +444,15 @@ function isAnswerCorrect(p,value){
 function labelFor(p){
  return {grammar:'كمّل الفراغ',vocab:'شنو معنى هاد العبارة؟',reverse:'ترجم للّألمانية',article:'اختار الأداة الصحيحة',order:'رتب الكلمات',listen:'اسمع وكتب',write:'كتب من الذاكرة',error:'لقَى الجملة اللي فيها الخطأ'}[p.kind]||'تمرين';
 }
+function feedbackMarkup(p,record){
+ if(!record)return '';
+ var answer=p.kind==='error'?p.fixed:p.correct;
+ return '<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+
+ (record.ok?'✓ برافو! جواب صحيح':'↻ ماشي هاد الجواب · شوف التصحيح')+
+ (record.bonusXp?' · +'+record.bonusXp+' XP':'')+'</b>'+
+ '<p dir="auto">'+safe(answer)+'</p><small dir="auto">'+safe(p.detail||'')+'</small>'+
+ '<p class="wrf-scroll-note">↓ كمل Scroll وجاوب على جوج بوستات من بعد، عاد كيختفي هادا.</p></div>';
+}
 function renderPost(p,instance){
  var d=feedData(),base=origin(p),a=AUTHORS[p.kind]||AUTHORS.vocab;
  var record=feedCurrentResults.get(p.id)||null,completed=!!d.completed[base],liked=!!d.likes[base],saved=!!d.saved[base];
@@ -443,11 +470,7 @@ function renderPost(p,instance){
   write:'كتب الجملة بالألمانية من الذاكرة بلا اقتراحات',
   error:'اختار الجملة الغلط، ومن بعد شوف التصحيح'
  }[kind]||'جاوب على التمرين';
- var answer=kind==='error'?p.fixed:p.correct;
- var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+
- (record.ok?'✓ برافو! جواب صحيح':'↻ ماشي هاد الجواب · شوف التصحيح')+
- (record.bonusXp?' · +'+record.bonusXp+' XP':'')+'</b>'+
- '<p dir="auto">'+safe(answer)+'</p><small dir="auto">'+safe(p.detail||'')+'</small><p class="wrf-scroll-note">↓ كمل Scroll وجاوب على جوج بوستات من بعد، عاد كيختفي هادا.</p></div>':'';
+ var result=feedbackMarkup(p,record);
  var task='';
  if(choice){
   var options=p.options||[];
@@ -481,15 +504,71 @@ function renderPost(p,instance){
  '<div class="wrf-caption"><b>'+a[0]+'</b> '+a[4]+(record?' <span style="color:#dbffa2">· تم التصحيح ✓</span>':'')+'</div></article>';
 }
 function repaint(id){
+ // Never replace the <article> or a focused answer button on iOS.
+ // Rebuilding the root with outerHTML caused WebKit to jump the viewport
+ // and triggered scroll anchoring when the answer panel changed height.
+ var p=feedPostById.get(id);if(!p)return;
+ var record=feedCurrentResults.get(id),d=feedData(),base=origin(p);
  document.querySelectorAll('.wrf-post').forEach(el=>{
   if(el.dataset.post!==id)return;
-  var p=feedPostById.get(id);if(!p)return;
-  if(feedViewObserver)feedViewObserver.unobserve(el);
-  if(feedDwell.has(el)){clearTimeout(feedDwell.get(el));feedDwell.delete(el)}
-  el.outerHTML=renderPost(p,Number(el.dataset.instance));
+  var like=el.querySelector('[data-action="like"]'),saved=el.querySelector('[data-action="save"]');
+  if(like){var active=!!d.likes[base];like.textContent=active?'♥':'♡';like.setAttribute('aria-pressed',String(active))}
+  if(saved){var active=!!d.saved[base];saved.textContent=active?'▣':'▢';saved.setAttribute('aria-pressed',String(active))}
+  if(record){
+   el.classList.add('wrf-answered');
+   var status=el.querySelector('.wrf-activity');
+   if(status){status.textContent='✓ تجاوب';status.classList.add('wrf-answered-status')}
+   var options=p.options||[];
+   el.querySelectorAll('.wrf-choice').forEach((button,i)=>{
+    var selected=options[i];
+    button.classList.toggle('wrf-correct',selected===p.correct);
+    button.classList.toggle('wrf-wrong',!record.ok&&selected===record.choice);
+    // Keep the element and keyboard focus in place: do not replace
+    // the option or native-disable the focused element.
+    button.setAttribute('aria-disabled','true');
+    button.style.pointerEvents='none';
+   });
+   if(p.kind==='order'){
+    el.querySelectorAll('.wrf-token,[data-action="undo"],[data-action="reset"]').forEach(button=>{
+     button.setAttribute('aria-disabled','true');button.style.pointerEvents='none';
+    });
+   }
+   if(p.kind==='listen'||p.kind==='write'){
+    var input=el.querySelector('input[name="wrAnswer"]');
+    if(input){input.readOnly=true;input.setAttribute('aria-readonly','true')}
+    var submit=el.querySelector('.wrf-submit');
+    if(submit){submit.setAttribute('aria-disabled','true');submit.style.pointerEvents='none'}
+   }
+   var quiz=el.querySelector('.wrf-quiz');
+   if(quiz&&!quiz.querySelector('.wrf-answerbox')){
+    // Append beneath existing choices instead of replacing the card.
+    quiz.insertAdjacentHTML('beforeend',feedbackMarkup(p,record));
+   }
+   var caption=el.querySelector('.wrf-caption');
+   if(caption&&!caption.querySelector('.wrf-done-caption'))
+    caption.insertAdjacentHTML('beforeend',' <span class="wrf-done-caption">· تم التصحيح ✓</span>');
+   var actions=el.querySelector('.wrf-actions');
+   if(actions&&!actions.querySelector('[data-action="speak"]')){
+    var saveBtn=actions.querySelector('[data-action="save"]');
+    if(saveBtn)saveBtn.insertAdjacentHTML('beforebegin','<button type="button" data-action="speak" aria-label="سمع النطق بالألمانية">♫</button>');
+   }
+   // Count is already shown on revisits; don't grow the initial
+   // header after the first answer and move the question down.
+   var attempts=el.querySelector('.wrf-attempt-count'),tries=Number(d.history[base]?.attempts)||0;
+   if(attempts)attempts.textContent='🔁 '+tries+' '+(tries===1?'مرة':'مرات');
+  }else if(p.kind==='order'){
+   var selected=feedOrder.get(p.id)||[];
+   var line=el.querySelector('.wrf-orderline');
+   if(line)line.textContent=selected.length?selected.map(i=>p.tokens[i]).join(' '):'Wähle die Wörter …';
+   el.querySelectorAll('.wrf-token').forEach(button=>{
+    var index=Number(button.dataset.ix);
+    button.disabled=selected.includes(index);
+   });
+  }
  });
- watchNewPosts();updateStats();
+ updateStats();
 }
+
 function answered(p,choice,ok){
  var d=feedData(),base=origin(p),now=Date.now();
  if(feedCurrentResults.has(p.id))return;
@@ -515,12 +594,13 @@ function answered(p,choice,ok){
  // In Meine Antworten it instead re-enters the shuffled queue below.
  d.reviews[base]={dueAt:now+COOLDOWN_MS,duePost:0,flowVersion:8};
  feedReturnShown.delete(base);
+ feedLastManualMotion=0; // require a fresh *user* scroll after every answer
  var card=[...document.querySelectorAll('.wrf-post')].find(el=>el.dataset.post===p.id);
  var position=card?Number(card.dataset.instance):feedRendered-1;
  if(!Number.isFinite(position)||position<0)position=feedRendered-1;
  noteLaterAnswer(base,position);
  queueHideAfterTwo(p,position);
- feedOrder.delete(p.id);save();repaint(p.id);checkPendingHides();
+ feedOrder.delete(p.id);save();repaint(p.id);
 }
 function handleSubmit(ev){
  var form=ev.target.closest('.wrf-write-form');if(!form)return;
