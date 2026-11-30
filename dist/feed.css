@@ -227,3 +227,10 @@
  color:#b2caa9;font:700 12px/1.65 system-ui;
 }
 .wrf-post.wrf-leaving{pointer-events:none}
+
+
+/* V10: keep the original answer controls anchored in the DOM.
+   Updating the answer never replaces the whole article. */
+.wrf-answered-status{color:#d6fc9d!important}
+.wrf-post .wrf-choice[aria-disabled="true"]{cursor:default;pointer-events:none}
+.wrf-post .wrf-submit[aria-disabled="true"]{cursor:default;pointer-events:none}

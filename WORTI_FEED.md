@@ -133,3 +133,37 @@ really disappears, preventing duplicates.
 The removed post is already offscreen. No scroll-to-top is performed
 and the page's existing infinite scrolling is preserved. The
 2.6-second timeout is removed entirely. No database changes.
+
+## V10 — preserve exact viewport while answering (iPhone / Safari)
+
+Fix for the screenshot where the answered post jumped upward without
+the learner scrolling. Root cause: `repaint(id)` previously replaced
+the entire `<article>` via `outerHTML`. That destroys the focused
+button, and WebKit can change the scroll anchor when the result appears.
+Also `answered()` called `checkPendingHides()` synchronously, which
+could remove older completed DOM nodes above the viewport and trigger
+a second jump.
+
+V10 updates answer controls **in place** without replacing the
+`<article>` or option buttons, appends the correction at the bottom
+of the same quiz, and keeps focus/navigation steady. The existing
+post-position and styling are preserved. When a word-order response
+is submitted, its selected sentence stays in the original answer line.
+The first response does not grow the header to show a new counter;
+counts remain visible on revisit.
+
+Removing completed posts happens **only on a user-originated scroll**
+after two different downstream posts were answered. Gesture detection
+uses touchmove, wheel and keyboard scroll keys, then scroll event
+processing (1.5s gesture window); answer submission explicitly resets
+the gesture state. Programmatic scroll events, auto-focus movements,
+and viewport resize do not remove a completed post. It will not be
+reinserted in the source or review Feed until the old card disappears
+normally. This maintains the thirty-minute cooldown.
+
+Verified in programmatic DOM-flow tests: Kapitel 9 answered cards remain
+the same elements, zero answer-triggered window.scrollTo, no removal
+after synthetic scroll, removal only after a manual gesture and two
+later answered posts, the same behavior in the reviewed-posts chapter,
+and +5 XP only once per underlying post. Physical iPhone Safari testing
+is still recommended as an end-user visual acceptance check.
