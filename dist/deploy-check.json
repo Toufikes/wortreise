@@ -1,20 +1,22 @@
 {
   "app": "Wortreise · Spektrum Lab",
-  "release": "2026-11-29-worti-feed-mixed-kapitel13-v7",
+  "release": "2026-11-30-worti-feed-repeat-review-v8",
   "branch": "wortreise-v2",
-  "feature": "kapitel13-random-all-chapters",
-  "description": "Kapitel 13 mixes the existing post pools of chapters 1–12 into a balanced random scrolling feed without new IDs or ranks",
-  "chapter13": {
-    "countSourceChapters": 12,
-    "totalPostsAtRelease": 6073,
-    "firstTwelve": "Every source chapter represented once before reviews",
-    "shuffle": "New random seed on entering or pressing خلط جديد",
-    "sourceLabels": "Each card keeps its actual Kapitel 1–12 label"
-  },
-  "progress": "Original post IDs, answers, likes, saves, XP, spaced-review data and Supabase schema unchanged",
+  "feature": "answered-posts-review-chapter-and-30-minute-cooldown",
+  "chapter14": "Meinen Antworten — private chapter of every previously answered post from chapters 1–12 and mixed chapter 13",
+  "behavior": [
+    "30-minute cooldown in the original feeds after an answer",
+    "Revisit immediately in the dedicated answered-posts chapter",
+    "Each answer hides after 2.6 seconds of instant correction",
+    "Reinsert review post 6–13 positions further down in its randomized feed",
+    "Original unique IDs and histories shared across all chapters",
+    "Number of attempts displayed on every answered/revisited post",
+    "Only first correct ever earns +5 XP; repeated responses do not re-award"
+  ],
+  "persistence": "Existing st.lab.wortiFeed progress snapshot only; no schema migration, no deletions",
   "assets": [
-    "feed.js?v=mix13v7",
-    "feed.css?v=mix13v7"
+    "feed.js?v=reviewv8",
+    "feed.css?v=reviewv8"
   ],
   "url": "https://wortreise.essalhitoufik133.workers.dev"
 }

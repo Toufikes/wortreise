@@ -87,3 +87,25 @@ Tested: exact union of 12 source chapter pools, uniqueness of the 6,073
 original IDs, distinct chapter coverage in the first 12 positions, mixed
 posts showing their source labels, aggregate statistics, +5 XP once,
 and answers/reviews shared between Kapitel 13 and the original Kapitel.
+
+## V8 — answered-posts hub & repeat attempts
+- A new **↻ MEINE ANTWORTEN** (chapter 14 in the Feed navigation only)
+  collects every already-answered post across chapters 1–12 and chapter 13.
+  This is a **view of existing original post IDs**, not a new dataset.
+- In original / mixed feeds, answered posts are removed from the scrolling
+  timeline after a **2.6-second correction display**, and only become
+  eligible for reappearance after **30 minutes**. They can be
+  encountered when continuing to scroll, or after reopening the feed.
+- In **Meine Antworten**, every answered post can be attempted again
+  immediately. After each response it is added back to the shuffled queue
+  **6–13 positions** after the current cursor, or at the end if the queue
+  has fewer remaining items. Scarce pools can naturally reappear sooner.
+- Every reattempt increments `st.lab.wortiFeed.history[baseId].attempts`,
+  displayed as a small **🔁 N مرات** badge on the original post.
+  The original ID carries the latest answer; ephemeral attempt IDs live in
+  the browser only, avoiding an indefinitely growing sync payload.
+- The legacy `awarded` map remains unchanged: +5 XP **once per post on
+  its first correct attempt**, never for a second/third correct answer.
+  Likes, saves, answer history, and past XP are preserved.
+- Kapitel 13 stays a completely separate random-mix entry; existing
+  chapter-specific behavior and styling are preserved.

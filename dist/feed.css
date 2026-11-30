@@ -196,3 +196,25 @@
  .wrf-chapters .wrf-mixcard{padding:17px!important}
  .wrf-chapters .wrf-mixcard strong{font-size:19px}
 }
+
+
+/* V8 · Answered posts review chapter — keep the original Wortreise styling. */
+.wrf-chapters .wrf-reviewedcard{
+ grid-column:1/-1;min-height:112px!important;
+ border-color:#8aaf8d!important;
+ background:radial-gradient(circle at 93% 5%,#cfff6a18,transparent 52%),linear-gradient(125deg,#1c3029,#121b22)!important;
+ box-shadow:inset 0 1px 0 #d8ff651d,0 9px 25px #0002;
+}
+.wrf-chapters .wrf-reviewedcard strong{color:#f3ffe8;font-size:clamp(18px,3.6vw,23px)}
+.wrf-chapters .wrf-reviewedcard b{color:#d7fa8f}
+.wrf-chapters .wrf-reviewedcard small{color:#b9d3c0;line-height:1.55;font-size:12px}
+.wrf-story-answered .wrf-storyring{background:linear-gradient(135deg,#9fd8aa,#cffe72,#497367)}
+.wrf-story-answered .wrf-storyring span{font-size:26px}
+.wrf-story-answered small{font-size:10px;color:#d1edc8}
+.wrf-post-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.wrf-attempt-count{font:800 11px/1.35 system-ui;color:#d8fcb7;border:1px solid #67885c;background:#23352b;border-radius:999px;padding:5px 9px;white-space:nowrap}
+.wrf-post.wrf-leaving{pointer-events:none}
+@media(max-width:430px){
+ .wrf-attempt-count{font-size:10px;padding:4px 6px}
+ .wrf-post-meta{max-width:120px;gap:4px}
+}

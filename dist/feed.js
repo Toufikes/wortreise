@@ -5,7 +5,9 @@
 (function(){
 'use strict';
 var feedChapter=0, feedView='all', feedCursor=0, feedPool=[], feedEligible=[], feedObserver=null, feedViewObserver=null, feedOrder=new Map(), feedPostById=new Map(), feedReviewShown=new Set(), feedDwell=new Map(), feedRendered=0, feedLastReview=-99;
-var BATCH=6, feedMixSeed=0;
+var BATCH=6, feedMixSeed=0, feedVisitNonce=0, feedAppearanceSeq=0, feedLastReturn=-99;
+var COOLDOWN_MS=30*60*1000;
+var feedCurrentResults=new Map(), feedShownBase=new Set(), feedReturnShown=new Set(), feedHideTimers=new Set(), feedPollTimer=null;
 var AUTHORS={
  grammar:['Worti','🐻','@worti.grammatik','GRAMMATIK','كمّل الفراغ وركز على القاعدة.'],
  vocab:['Mila','🌿','@mila.wortschatz','WORTSCHATZ','اختار المعنى الصحيح ديال هاد العبارة.'],
@@ -46,7 +48,7 @@ function belongsToChapter(id,ch){
  // Mixed Kapitel 13 is a view onto the original ids, never a copy of posts.
  var m=/^wrf:(\d+):/.exec(String(id||''));
  var source=m?Number(m[1]):0;
- return ch===13?source>=1&&source<=12:source===ch;
+ return (ch===13||ch===14)?source>=1&&source<=12:source===ch;
 }
 function chapterStats(ch){
  var d=feedData(),viewed=0,attempted=0,remembered=0,due=0,now=Date.now();
@@ -107,25 +109,63 @@ function startViewTracking(){
   }
  },{threshold:[0,.5,.75]});watchNewPosts();
 }
-function reviewVersion(p){
- var base=origin(p),d=feedData(),number=(d.history[base]?.attempts||1);
- // One post = one exercise format, even when revisited for spaced practice.
- return Object.assign({},p,{id:base+'~revision'+number,baseId:base,review:true});
+function cooldownLeft(base){
+ var d=feedData(),last=Number(d.history[base]?.lastAt)||Date.parse(d.answers[base]?.when)||0;
+ return d.completed[base]?Math.max(0,COOLDOWN_MS-(Date.now()-last)):0;
 }
-function dueReview(){
- // Start a mixed feed with one fresh card per source chapter before reviews.
- if(feedChapter===13&&feedRendered<12)return null;
- if(feedRendered-feedLastReview<6)return null;
- var d=feedData(),now=Date.now();
- var ids=Object.keys(d.reviews).filter(id=>belongsToChapter(id,feedChapter)&&!id.includes('~'));
- ids.sort((a,b)=>(d.reviews[a]?.duePost||0)-(d.reviews[b]?.duePost||0));
- for(var base of ids){
-  var review=d.reviews[base],post=feedPool.find(p=>p.id===base);
-  if(!post||!review||feedReviewShown.has(base)||review.dueAt>now||review.duePost>feedRendered)continue;
-  feedReviewShown.add(base);feedLastReview=feedRendered;
-  var result=reviewVersion(post);feedPostById.set(result.id,result);return result;
+function isReady(base){return !!feedData().completed[base]&&!cooldownLeft(base)}
+function makeAppearance(post){
+ var base=origin(post),wasAnswered=!!feedData().completed[base]||feedShownBase.has(base);
+ var instance=wasAnswered?Object.assign({},post,{
+  id:base+'~try'+feedVisitNonce+'-'+(++feedAppearanceSeq),baseId:base,review:feedChapter===14
+ }):post;
+ feedShownBase.add(base);feedPostById.set(instance.id,instance);
+ return instance;
+}
+function returnCandidate(){
+ if(feedChapter===14||feedView==='new'||(feedChapter===13&&feedRendered<12))return null;
+ if(feedRendered-feedLastReturn<5&&feedCursor<feedEligible.length)return null;
+ var d=feedData(),oldest=null,oldAt=Infinity;
+ for(var p of feedPool){
+  var base=p.id,h=d.history[base],last=Number(h?.lastAt)||Date.parse(d.answers[base]?.when)||0;
+  if(!d.completed[base]||!last||Date.now()-last<COOLDOWN_MS||feedReturnShown.has(base))continue;
+  if(feedView==='saved'&&!d.saved[base])continue;
+  if(last<oldAt){oldest=p;oldAt=last}
  }
- return null;
+ if(!oldest)return null;
+ feedReturnShown.add(oldest.id);feedLastReturn=feedRendered;
+ return oldest;
+}
+function hasReturnReady(){
+ if(feedChapter===14||feedView==='new')return false;
+ var d=feedData(),now=Date.now();
+ return feedPool.some(p=>d.completed[p.id]&&!feedReturnShown.has(p.id)&&
+  (feedView!=='saved'||!!d.saved[p.id])&&
+  (now-(Number(d.history[p.id]?.lastAt)||Date.parse(d.answers[p.id]?.when)||now)>=COOLDOWN_MS));
+}
+function queueReviewedPost(post){
+ // Once an answered card disappears, reinsert it 6–13 places
+ // below the already-rendered posts in the private review chapter.
+ var base=origin(post),original=feedPostById.get(base);
+ if(!original)return;
+ var offset=6+Math.floor(Math.random()*8);
+ var position=Math.min(feedEligible.length,feedCursor+offset);
+ feedEligible.splice(position,0,original);
+}
+function removeAnsweredPost(id){
+ document.querySelectorAll('.wrf-post').forEach(node=>{
+  if(node.dataset.post!==id)return;
+  if(feedViewObserver)feedViewObserver.unobserve(node);
+  if(feedDwell.has(node)){clearTimeout(feedDwell.get(node));feedDwell.delete(node)}
+  node.classList.add('wrf-leaving');
+  node.remove();
+ });
+ feedCurrentResults.delete(id);
+ if(app.classList.contains('wrf-active'))appendMore();
+}
+function scheduleHide(id){
+ var timer=setTimeout(()=>{feedHideTimers.delete(timer);removeAnsweredPost(id)},2600);
+ feedHideTimers.add(timer);
 }
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function ordered(items,seed){var a=items.slice(),n=hash(String(seed))||1;for(var i=a.length-1;i>0;i--){n^=n<<13;n^=n>>>17;n^=n<<5;var j=(n>>>0)%(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a}
@@ -140,7 +180,7 @@ function pairsFor(ch){
  return out;
 }
 function makePool(ch){
- if(ch===13){
+ if(ch===13||ch===14){
   // Random chapter bags: the first 12 posts cover every Kapitel once,
   // then reshuffle the active chapter order on each round. This avoids
   // random clumps while remaining a genuinely shuffled mixed feed.
@@ -208,10 +248,11 @@ function storyStrip(selected){
  return '<div class="wrf-storystrip" aria-label="اختار الفصل">'+COURSE.map((c,i)=>{
   var n=i+1;return '<button type="button" class="wrf-story" data-action="chapter" data-ch="'+n+'" aria-current="'+(selected===n?'true':'false')+'"><span class="wrf-storyring"><span>'+n+'</span></span><small>Kapitel '+n+'</small></button>';
  }).join('')+
- '<button type="button" class="wrf-story wrf-story-mixed" data-action="chapter" data-ch="13" aria-current="'+(selected===13?'true':'false')+'"><span class="wrf-storyring"><span>∞</span></span><small>Mix 1–12</small></button></div>';
+ '<button type="button" class="wrf-story wrf-story-mixed" data-action="chapter" data-ch="13" aria-current="'+(selected===13?'true':'false')+'"><span class="wrf-storyring"><span>∞</span></span><small>Mix 1–12</small></button>'+
+ '<button type="button" class="wrf-story wrf-story-answered" data-action="chapter" data-ch="14" aria-current="'+(selected===14?'true':'false')+'"><span class="wrf-storyring"><span>↻</span></span><small>جاوبتي عليهم</small></button></div>';
 }
 function homeEntry(){
- return '<section class="wrf-entry"><div><span class="wrf-kicker">NEU · WORTI FEED</span><h2>📱 Worti Feed</h2><p>اختار الفصل ديالك أو Kapitel 13 اللي كيجمع 1 حتى 12 بشكل Random، وجاوب على البوستات وتعلم من التصحيح فالحين.</p></div><button type="button" id="wrfHomeOpen">دخل للـFeed ✦</button></section>';
+ return '<section class="wrf-entry"><div><span class="wrf-kicker">NEU · WORTI FEED</span><h2>📱 Worti Feed</h2><p>اختار فصل أو Mix Random، وكل بوست جاوبتي عليه كيلتحق بقسم «جاوبتي عليهم» باش تقدر تعاود تدرب عليه.</p></div><button type="button" id="wrfHomeOpen">دخل للـFeed ✦</button></section>';
 }
 window.wrFeedHomeEntry=homeEntry;
 window.wrFeedBindHome=function(){
@@ -220,7 +261,11 @@ window.wrFeedBindHome=function(){
 function teardown(){
  if(feedObserver){feedObserver.disconnect();feedObserver=null}
  if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
+ if(feedPollTimer){clearInterval(feedPollTimer);feedPollTimer=null}
+ for(var timer of feedHideTimers)clearTimeout(timer);
+ feedHideTimers.clear();
  stopDwell();feedOrder.clear();feedPostById.clear();feedReviewShown.clear();
+ feedCurrentResults.clear();feedShownBase.clear();feedReturnShown.clear();
 }
 function header(title){
  return '<div class="wrf-top"><button type="button" class="wrf-back" data-action="home">↩ الرئيسية</button><div><span class="wrf-top-label">SPEKTRUM LAB · SOCIAL LEARNING</span><strong>'+title+'</strong></div><span aria-hidden="true" style="font-size:21px">✦</span></div>';
@@ -228,73 +273,105 @@ function header(title){
 function open(ch){
  teardown();clearPracticeFeedback();app.classList.remove('conv-active');app.classList.add('wrf-active');session=null;
  feedChapter=Number(ch)||0;feedView='all';feedCursor=0;feedRendered=0;feedLastReview=-99;feedPool=[];feedEligible=[];
- if(feedChapter===13)feedMixSeed=(Date.now()^Math.floor(Math.random()*0x100000000))>>>0;
- if(feedChapter<1||feedChapter>13){feedChapter=0;renderPicker()}
+ if(feedChapter===13||feedChapter===14)feedMixSeed=(Date.now()^Math.floor(Math.random()*0x100000000))>>>0;
+ if(feedChapter<1||feedChapter>14){feedChapter=0;renderPicker()}
  else{feedData().lastChapter=feedChapter;save();renderChapter()}
  window.scrollTo(0,0);
 }
 window.wrFeedHub=open;
 function renderPicker(){
  app.innerHTML='<div class="wrf-shell">'+header('Worti Feed')+
- '<div class="wrf-chapterhead"><span class="wrf-kicker">EXPLORE · 13 KAPITEL</span><h1>تعلم الألمانية وانت كتسكرولي ✨</h1><p>12 فصول منفصلين، وKapitel 13 فيه Mix Random ديال تمارين الفصول كاملين.</p></div>'+
- storyStrip(0)+'<div class="wrf-note">✦ هادو حسابات تعليمية افتراضية داخل Wortreise، ماشي منشورات ناس حقيقيين. الفصول 1 حتى 12 بوحدهم، وKapitel 13 كيجمعهم بلا ما يخلط التقدم.</div>'+
+ '<div class="wrf-chapterhead"><span class="wrf-kicker">EXPLORE · 12 KAPITEL + MIX + REVIEW</span><h1>تعلم الألمانية وانت كتسكرولي ✨</h1><p>12 فصول، Kapitel 13 للمراجعة Random، وقسم خاص بجميع البوستات اللي سبق جاوبتي عليها.</p></div>'+
+ storyStrip(0)+'<div class="wrf-note">✦ هادو حسابات تعليمية افتراضية داخل Wortreise، ماشي منشورات ناس حقيقيين. البوست كيرجع للـFeed الأصلي بعد 30 دقيقة، وقسم «جاوبتي عليهم» كيسمح ليك تعاود تجربو.</div>'+
  '<div class="wrf-selhead"><h2>اختار الفصل ديالك</h2><p>كل شخصية كتشارك بوستات بطريقة مختلفة: اختيارات، ترتيب الكلمات، استماع، كتابة وتصحيح الأخطاء.</p></div>'+
  '<div class="wrf-chapters">'+COURSE.map((c,i)=>{var n=i+1,t=chapterStats(n);return '<button type="button" class="wrf-chaptercard" data-action="chapter" data-ch="'+n+'"><b>Kapitel '+n+'</b><strong>'+safe(c[0])+'</strong><small>👁 '+t.viewed+' شفتي · ✍️ '+t.attempted+' جاوبتي · 🧠 '+t.remembered+' تذكرتي</small></button>'}).join('')+
- '<button type="button" class="wrf-chaptercard wrf-mixcard" data-action="chapter" data-ch="13"><b>Kapitel 13 · ALLE KAPITEL</b><strong>🔀 مراجعة شاملة · Mix Random</strong><small>تمارين من Kapitel 1 حتى 12، عشوائيين ومتنوّعين · التقدم ديالك محفوظ</small></button></div></div>';
+ '<button type="button" class="wrf-chaptercard wrf-mixcard" data-action="chapter" data-ch="13"><b>Kapitel 13 · ALLE KAPITEL</b><strong>🔀 مراجعة شاملة · Mix Random</strong><small>تمارين من Kapitel 1 حتى 12، عشوائيين ومتنوّعين · التقدم ديالك محفوظ</small></button>'+
+ '<button type="button" class="wrf-chaptercard wrf-reviewedcard" data-action="chapter" data-ch="14"><b>↻ MEINE ANTWORTEN · REVIEW</b><strong>📚 البوستات اللي جاوبتي عليهم</strong><small>عاود جاوب فكل بوست · كيتبدّل الترتيب · كل محاولة كتتحسب</small></button></div></div>';
  app.querySelector('.wrf-shell').addEventListener('click',handleClick);
 }
 function filtered(){
  var d=feedData();
- if(feedView==='saved')return feedPool.filter(p=>!!d.saved[p.id]);
- if(feedView==='new')return feedPool.filter(p=>!d.completed[p.id]);
- return feedPool;
+ if(feedChapter===14){
+  var reviewed=feedPool.filter(p=>!!d.completed[p.id]);
+  if(feedView==='saved')return reviewed.filter(p=>!!d.saved[p.id]);
+  return reviewed;
+ }
+ // A post vanishes from its source feed after answering. It returns
+ // through returnCandidate once 30 minutes have elapsed.
+ if(feedView==='saved')return feedPool.filter(p=>!!d.saved[p.id]&&!d.completed[p.id]);
+ return feedPool.filter(p=>!d.completed[p.id]);
 }
 function renderChapter(){
  stopDwell();if(feedObserver){feedObserver.disconnect();feedObserver=null}
  if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
+ if(feedPollTimer){clearInterval(feedPollTimer);feedPollTimer=null}
  feedReviewShown.clear();feedPostById.clear();feedOrder.clear();
- feedPool=makePool(feedChapter);for(var p of feedPool)feedPostById.set(p.id,p);
- feedEligible=filtered();feedCursor=0;feedRendered=0;feedLastReview=-99;
-var data=feedData(),now=Date.now();
- // Stop legacy four-level queues from forcing completed posts to reappear.
- // Preserve old answers and XP; only current genuine mistakes may resurface.
- for(var post of feedPool){
-  var old=data.answers[post.id];
-  if(!old){continue}
-  if(old.ok&&data.reviews[post.id]?.flowVersion!==6)delete data.reviews[post.id];
-  if(!old.ok&&(!data.reviews[post.id]||data.reviews[post.id].dueAt>now+DAY_MS))
-   data.reviews[post.id]={dueAt:now,duePost:6};
- }
- var mixed=feedChapter===13,c=mixed?['المراجعة الشاملة · Alle Kapitel','Mixed Review']:COURSE[feedChapter-1],t=chapterStats(feedChapter);
- app.innerHTML='<div class="wrf-shell">'+header('Worti Feed · Kapitel '+feedChapter)+
- '<div class="wrf-chapterhead"><span class="wrf-kicker">Kapitel '+feedChapter+' · '+(mixed?'MIX 1–12':'DEIN FEED')+'</span><h1>'+safe(c[0])+'</h1><p>'+(mixed?'تمارين Random من الفصول كاملين، كل بوست كيبين الفصل الأصلي ديالو.':'كل حساب كينشر تمرين مختلف من هاد الفصل. جاوب، شوف التصحيح وكمّل Scroll.')+'</p></div>'+
+ feedCurrentResults.clear();feedShownBase.clear();feedReturnShown.clear();
+ feedPool=makePool(feedChapter);
+ for(var post of feedPool)feedPostById.set(post.id,post);
+ feedEligible=filtered();feedCursor=0;feedRendered=0;feedLastReview=-99;feedLastReturn=-99;
+ feedVisitNonce=Date.now().toString(36)+'_'+Math.floor(Math.random()*99999);
+ feedAppearanceSeq=0;
+ var reviewHub=feedChapter===14,mixed=feedChapter===13;
+ var heading=reviewHub?'📚 البوستات اللي جاوبتي عليهم':mixed?'المراجعة الشاملة · Alle Kapitel':COURSE[feedChapter-1][0];
+ var description=reviewHub?'تقدر تجاوب من جديد على أي بوست سابق. من بعد التصحيح كيختفي ويرجع لتحت وسط بوستات أخرى بترتيب عشوائي.':mixed?'تمارين Random من جميع الفصول؛ أي بوست جاوبتي عليه كيرجع من بعد 30 دقيقة.':'جاوب وشوف التصحيح. البوست كيختفي ويرجع من بعد 30 دقيقة، وكيبان فقسم المراجعة.';
+ var t=chapterStats(feedChapter);
+ app.innerHTML='<div class="wrf-shell">'+header(reviewHub?'Worti Feed · Review':'Worti Feed · Kapitel '+feedChapter)+
+ '<div class="wrf-chapterhead"><span class="wrf-kicker">'+(reviewHub?'REVIEW · MEINE ANTWORTEN':mixed?'KAPITEL 13 · MIX 1–12':'KAPITEL '+feedChapter+' · DEIN FEED')+'</span><h1>'+safe(heading)+'</h1><p>'+description+'</p></div>'+
  storyStrip(feedChapter)+statsHTML(feedChapter)+
- '<div class="wrf-controls"><div class="wrf-pills"><button type="button" data-action="filter" data-filter="all" aria-pressed="'+(feedView==='all')+'">📱 كل البوستات</button><button type="button" data-action="filter" data-filter="new" aria-pressed="'+(feedView==='new')+'">✨ مازال</button><button type="button" data-action="filter" data-filter="saved" aria-pressed="'+(feedView==='saved')+'">🔖 المحفوظات</button>'+(mixed?'<button type="button" data-action="shuffle" class="wrf-shuffle">🔀 خلط جديد</button>':'')+'</div><span class="wrf-count">✓ '+t.attempted+' بوست مجاوَب</span></div>'+
- '<div class="wrf-posts" id="wrfPosts" role="feed" aria-label="'+(mixed?'تمارين عشوائية من الفصول 1 حتى 12':'تمارين الفصل '+feedChapter)+'"></div>'+
+ '<div class="wrf-controls"><div class="wrf-pills"><button type="button" data-action="filter" data-filter="all" aria-pressed="'+(feedView==='all')+'">📱 كل البوستات</button>'+
+ (!reviewHub?'<button type="button" data-action="filter" data-filter="new" aria-pressed="'+(feedView==='new')+'">✨ مازال</button>':'')+
+ '<button type="button" data-action="filter" data-filter="saved" aria-pressed="'+(feedView==='saved')+'">🔖 المحفوظات</button>'+
+ ((mixed||reviewHub)?'<button type="button" data-action="shuffle" class="wrf-shuffle">🔀 خلط جديد</button>':'')+
+ '</div><span class="wrf-count">✓ '+t.attempted+' بوست مجاوَب</span></div>'+
+ '<div class="wrf-posts" id="wrfPosts" role="feed" aria-label="'+(reviewHub?'مراجعة البوستات المجاوب عليها':mixed?'تمارين عشوائية من الفصول 1 حتى 12':'تمارين الفصل '+feedChapter)+'"></div>'+
  '<div class="wrf-bottom"><button type="button" class="wrf-more" id="wrfMore" data-action="more">↓ بوستات أخرى</button><span id="wrfEndNote">سكرولي باش يبان ليك المزيد</span></div></div>';
  var shell=app.querySelector('.wrf-shell');shell.addEventListener('click',handleClick);shell.addEventListener('submit',handleSubmit);
  if(!feedEligible.length){
-  document.getElementById('wrfPosts').innerHTML='<div class="wrf-empty">ما كاين حتى بوست هنا دابا. جرّب تبدّل الفلتر.</div>';
-  document.getElementById('wrfMore').hidden=true;document.getElementById('wrfEndNote').textContent='';return;
+  document.getElementById('wrfPosts').innerHTML='<div class="wrf-empty">'+
+   (reviewHub?'مازال ما جاوبتي على حتى بوست. دخل لشي فصل وجاوب باش يتجمعو ليك هنا.':'دابا ما بقا حتى بوست جديد. اللي جاوبتي عليه كيرجع من بعد 30 دقيقة؛ وتقدر تلقاه فقسم المراجعة.')+'</div>';
  }
  appendMore();
  if('IntersectionObserver' in window){
   feedObserver=new IntersectionObserver(entries=>{if(!app.classList.contains('wrf-active')||!feedChapter)return;if(entries.some(x=>x.isIntersecting))appendMore()},{rootMargin:'350px 0px'});
   feedObserver.observe(document.getElementById('wrfMore'));startViewTracking();
  }
+ if(!reviewHub){
+  // Re-check when the tab stays open; background tabs re-check on return
+  // through the normal scroll/pagination path.
+  feedPollTimer=setInterval(()=>{
+   if(!app.classList.contains('wrf-active')||!feedChapter||feedChapter===14)return;
+   if(hasReturnReady())appendMore();
+  },60000);
+ }
 }
 function appendMore(){
- if(!app.classList.contains('wrf-active')||!feedChapter||!feedEligible.length)return;
+ if(!app.classList.contains('wrf-active')||!feedChapter)return;
  var target=document.getElementById('wrfPosts');if(!target)return;
- var html='',remaining=feedView==='all'?BATCH:Math.min(BATCH,feedEligible.length-feedCursor);
- if(remaining<=0){document.getElementById('wrfMore').hidden=true;document.getElementById('wrfEndNote').textContent='وصلتي لنهاية اللائحة ✓';return}
- for(var i=0;i<remaining;i++){
-  var p=feedView==='all'?dueReview():null;
-  if(!p)p=feedEligible[feedCursor++%feedEligible.length];
-  html+=renderPost(p,feedRendered++);
+ var html='',count=0;
+ for(var i=0;i<BATCH;i++){
+  var p=null;
+  if(feedChapter===14){
+   if(feedCursor>=feedEligible.length)break;
+   p=feedEligible[feedCursor++];
+  }else{
+   p=returnCandidate();
+   if(!p&&feedCursor<feedEligible.length)p=feedEligible[feedCursor++];
+  }
+  if(!p)break;
+  var appearance=makeAppearance(p);
+  html+=renderPost(appearance,feedRendered++);count++;
  }
- target.insertAdjacentHTML('beforeend',html);watchNewPosts();
- if(feedView!=='all'&&feedCursor>=feedEligible.length){document.getElementById('wrfMore').hidden=true;document.getElementById('wrfEndNote').textContent='وصلتي لنهاية اللائحة ✓'}
+ if(count)target.insertAdjacentHTML('beforeend',html);
+ watchNewPosts();
+ var more=document.getElementById('wrfMore'),note=document.getElementById('wrfEndNote');
+ if(feedChapter===14){
+  more.hidden=feedCursor>=feedEligible.length;
+  note.textContent=more.hidden?'جاوب على بوست باش يرجع ليك لتحت فالمراجعة.':'سكرولي باش يبان ليك المزيد';
+ }else{
+  more.hidden=false;
+  note.textContent=feedCursor>=feedEligible.length&&!hasReturnReady()?'ما كاين حتى بوست متاح دابا · اللي جاوبتي عليه كيرجع من بعد 30 دقيقة':'سكرولي باش يبان ليك المزيد';
+ }
 }
 function orderMarkup(p,answered){
  if(answered)return '<p class="wrf-done-label">الجواب تسجّل ✓</p>';
@@ -314,7 +391,7 @@ function labelFor(p){
 }
 function renderPost(p,instance){
  var d=feedData(),base=origin(p),a=AUTHORS[p.kind]||AUTHORS.vocab;
- var record=d.answers[p.id],completed=!!d.completed[base],liked=!!d.likes[base],saved=!!d.saved[base];
+ var record=feedCurrentResults.get(p.id)||null,completed=!!d.completed[base],liked=!!d.likes[base],saved=!!d.saved[base];
  var kind=p.kind,choice=['grammar','vocab','reverse','article','error'].includes(kind);
  var order=kind==='order',typing=kind==='listen'||kind==='write';
  var prompt=kind==='listen'?'🎧':kind==='error'?'شكون هي الجملة اللي فيها الخطأ؟':p.prompt;
@@ -351,10 +428,13 @@ function renderPost(p,instance){
   '</form>';
  }
  // No rank, level, medals or progress ladder. Only a discreet answered flag.
- var status=record?'<span class="wrf-activity wrf-complete-label">✓ مجاوب عليه</span>':'<span class="wrf-activity">✳ تدريب تفاعلي</span>';
+ var tries=Number(d.history[base]?.attempts)||0;
+ var status=record?'<span class="wrf-activity wrf-complete-label">✓ تجاوب</span>':
+  completed?'<span class="wrf-activity wrf-complete-label">↻ تقدر تعاود</span>':'<span class="wrf-activity">✳ تدريب تفاعلي</span>';
+ var triesLabel=tries?'<span class="wrf-attempt-count" aria-label="عدد المحاولات">🔁 '+tries+' '+(tries===1?'مرة':'مرات')+'</span>':'';
  var permitAudio=kind==='vocab'||kind==='listen'||!!record;
  return '<article class="wrf-post'+(completed?' wrf-answered':'')+(p.review?' wrf-review-post':'')+'" data-post="'+safe(p.id)+'" data-root="'+safe(base)+'" data-instance="'+instance+'" aria-label="تمرين Kapitel '+p.ch+' · '+safe(labelFor(p))+'">'+
- '<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><span class="wrf-tag">'+(p.review?'↻ مراجعة · Kapitel '+p.ch:'Kapitel '+p.ch)+'</span></div>'+
+ '<div class="wrf-post-top"><div class="wrf-avatar" aria-hidden="true">'+a[1]+'</div><div class="wrf-author"><b>'+a[0]+' <span style="color:#d3f57f">✦</span></b><small dir="ltr">'+a[2]+'</small></div><div class="wrf-post-meta"><span class="wrf-tag">Kapitel '+p.ch+'</span>'+triesLabel+'</div></div>'+
  '<div class="wrf-post-body"><div class="wrf-post-headline"><span class="wrf-category">'+safe(a[3])+'</span>'+status+'</div>'+
  '<p class="wrf-question" lang="'+promptLang+'">'+safe(prompt)+'</p><p class="wrf-sub">'+safe(instruction)+'</p></div>'+
  '<div class="wrf-quiz">'+task+result+'</div>'+
@@ -375,7 +455,7 @@ function repaint(id){
 }
 function answered(p,choice,ok){
  var d=feedData(),base=origin(p),now=Date.now();
- if(d.answers[p.id])return;
+ if(feedCurrentResults.has(p.id))return;
  var old=d.history[base]||null,elapsed=old?.lastAt?now-old.lastAt:0;
  var h=old||{attempts:0,errors:0,firstAt:now,delayedStreak:0};
  h.attempts=(h.attempts||0)+1;h.lastAt=now;
@@ -388,29 +468,24 @@ function answered(p,choice,ok){
  d.history[base]=h;
  var gained=ok&&!d.awarded[base]?5:0;
  if(gained){d.awarded[base]=true;st.xp+=gained}
- var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),mode:p.kind,bonusXp:gained,flowVersion:6};
- d.answers[p.id]=record;d.answers[base]=record;d.completed[base]=true;
+ var record={choice:String(choice),ok:!!ok,when:new Date(now).toISOString(),mode:p.kind,bonusXp:gained,flowVersion:8};
+ feedCurrentResults.set(p.id,record);
+ // Store only the most recent answer on the original ID. Repeat-attempt
+ // sessions do NOT grow the synced progress JSON with thousands of ~try IDs.
+ d.answers[base]=record;d.completed[base]=true;
  if(!d.seen[base])d.seen[base]=now;
- // Only real mistakes are repeated in the current scrolling session.
- // Correct answers may return tomorrow as spaced review, not as levels.
- var card=[...document.querySelectorAll('.wrf-post')].find(el=>el.dataset.post===p.id);
- var position=card?Number(card.dataset.instance):feedRendered-1;
- if(!Number.isFinite(position)||position<0)position=feedRendered-1;
- var nextSlot=Math.max(feedRendered,position+7);
- if(ok){
-  var interval=DAY_MS*Math.min(14,h.delayedStreak?Math.pow(2,h.delayedStreak):1);
-  d.reviews[base]={dueAt:now+interval,duePost:0,flowVersion:6};
- }else{
-  d.reviews[base]={dueAt:h.errors>=3?now+600000:now,duePost:nextSlot,flowVersion:6};
-  feedReviewShown.delete(base);
- }
- feedOrder.delete(p.id);save();repaint(p.id);
+ // A new answer resets the 30-minute cooldown in source Feeds.
+ // In Meine Antworten it instead re-enters the shuffled queue below.
+ d.reviews[base]={dueAt:now+COOLDOWN_MS,duePost:0,flowVersion:8};
+ feedReturnShown.delete(base);
+ if(feedChapter===14)queueReviewedPost(p);
+ feedOrder.delete(p.id);save();repaint(p.id);scheduleHide(p.id);
 }
 function handleSubmit(ev){
  var form=ev.target.closest('.wrf-write-form');if(!form)return;
  ev.preventDefault();
  var card=form.closest('[data-post]');if(!card)return;
- var p=feedPostById.get(card.dataset.post);if(!p||feedData().answers[p.id])return;
+ var p=feedPostById.get(card.dataset.post);if(!p||feedCurrentResults.has(p.id))return;
  var answer=form.elements.namedItem('wrAnswer')?.value||'';
  if(!cleanAnswer(answer))return;
  answered(p,answer,isAnswerCorrect(p,answer));
@@ -420,7 +495,7 @@ function handleClick(ev){
  var action=btn.dataset.action;
  if(action==='home'){teardown();app.classList.remove('wrf-active');home();window.scrollTo(0,0);return}
  if(action==='chapter'){open(Number(btn.dataset.ch));return}
- if(action==='shuffle'&&feedChapter===13){open(13);return}
+ if(action==='shuffle'&&(feedChapter===13||feedChapter===14)){open(feedChapter);return}
  if(action==='filter'){
   var v=btn.dataset.filter;if(!['all','new','saved'].includes(v))return;
   feedView=v;teardown();renderChapter();return;
@@ -432,7 +507,7 @@ function handleClick(ev){
  if(action==='like'){d.likes[base]=!d.likes[base];save();repaint(p.id);return}
  if(action==='save'){d.saved[base]=!d.saved[base];save();repaint(p.id);return}
  if(action==='speak'){speak(p.german||p.fixed||p.correct);return}
- if(d.answers[p.id])return; // No second submission for this appearance.
+ if(feedCurrentResults.has(p.id))return; // One submission per appearance, unlimited attempts later.
  if(action==='vote'){
   if(!Array.isArray(p.options))return;
   var index=Number(btn.dataset.ix);
