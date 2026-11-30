@@ -7,7 +7,7 @@
 var feedChapter=0, feedView='all', feedCursor=0, feedPool=[], feedEligible=[], feedObserver=null, feedViewObserver=null, feedOrder=new Map(), feedPostById=new Map(), feedReviewShown=new Set(), feedDwell=new Map(), feedRendered=0, feedLastReview=-99;
 var BATCH=6, feedMixSeed=0, feedVisitNonce=0, feedAppearanceSeq=0, feedLastReturn=-99;
 var COOLDOWN_MS=30*60*1000;
-var feedCurrentResults=new Map(), feedShownBase=new Set(), feedReturnShown=new Set(), feedHideTimers=new Set(), feedPollTimer=null;
+var feedCurrentResults=new Map(), feedShownBase=new Set(), feedReturnShown=new Set(), feedPendingHides=new Map(), feedPollTimer=null, feedScrollWatching=false;
 var AUTHORS={
  grammar:['Worti','🐻','@worti.grammatik','GRAMMATIK','كمّل الفراغ وركز على القاعدة.'],
  vocab:['Mila','🌿','@mila.wortschatz','WORTSCHATZ','اختار المعنى الصحيح ديال هاد العبارة.'],
@@ -160,13 +160,40 @@ function removeAnsweredPost(id){
   node.classList.add('wrf-leaving');
   node.remove();
  });
+ feedPendingHides.delete(id);
  feedCurrentResults.delete(id);
- if(app.classList.contains('wrf-active'))appendMore();
+ // Don't inject new cards at the top or jump the reader's position.
+ // Existing infinite scrolling / More control will append at the bottom.
 }
-function scheduleHide(id){
- var timer=setTimeout(()=>{feedHideTimers.delete(timer);removeAnsweredPost(id)},2600);
- feedHideTimers.add(timer);
+function checkPendingHides(){
+ if(!feedPendingHides.size||!app.classList.contains('wrf-active'))return;
+ var gone=[];
+ document.querySelectorAll('.wrf-post').forEach(node=>{
+  var pending=feedPendingHides.get(node.dataset.post);
+  if(!pending||pending.after.size<2)return;
+  var rect=node.getBoundingClientRect();
+  // Only collapse posts already ABOVE the visible screen, once the user
+  // has answered at least two DISTINCT later posts.
+  if(rect.bottom<=0)gone.push(node.dataset.post);
+ });
+ for(var id of gone)removeAnsweredPost(id);
 }
+function noteLaterAnswer(base,position){
+ if(!Number.isFinite(position))return;
+ for(var pending of feedPendingHides.values())
+  if(position>pending.position&&base!==pending.base)pending.after.add(base);
+}
+function queueHideAfterTwo(p,position){
+ feedPendingHides.set(p.id,{base:origin(p),position,after:new Set()});
+ checkPendingHides();
+}
+function onFeedScroll(){checkPendingHides()}
+function startFeedScroll(){
+ if(feedScrollWatching)return;
+ window.addEventListener('scroll',onFeedScroll,{passive:true});
+ feedScrollWatching=true;
+}
+
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function ordered(items,seed){var a=items.slice(),n=hash(String(seed))||1;for(var i=a.length-1;i>0;i--){n^=n<<13;n^=n>>>17;n^=n<<5;var j=(n>>>0)%(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a}
 function pairsFor(ch){
@@ -262,8 +289,8 @@ function teardown(){
  if(feedObserver){feedObserver.disconnect();feedObserver=null}
  if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
  if(feedPollTimer){clearInterval(feedPollTimer);feedPollTimer=null}
- for(var timer of feedHideTimers)clearTimeout(timer);
- feedHideTimers.clear();
+ if(feedScrollWatching){window.removeEventListener('scroll',onFeedScroll);feedScrollWatching=false}
+ feedPendingHides.clear();
  stopDwell();feedOrder.clear();feedPostById.clear();feedReviewShown.clear();
  feedCurrentResults.clear();feedShownBase.clear();feedReturnShown.clear();
 }
@@ -306,7 +333,7 @@ function renderChapter(){
  if(feedViewObserver){feedViewObserver.disconnect();feedViewObserver=null}
  if(feedPollTimer){clearInterval(feedPollTimer);feedPollTimer=null}
  feedReviewShown.clear();feedPostById.clear();feedOrder.clear();
- feedCurrentResults.clear();feedShownBase.clear();feedReturnShown.clear();
+ feedCurrentResults.clear();feedShownBase.clear();feedReturnShown.clear();feedPendingHides.clear();
  feedPool=makePool(feedChapter);
  for(var post of feedPool)feedPostById.set(post.id,post);
  feedEligible=filtered();feedCursor=0;feedRendered=0;feedLastReview=-99;feedLastReturn=-99;
@@ -314,7 +341,7 @@ function renderChapter(){
  feedAppearanceSeq=0;
  var reviewHub=feedChapter===14,mixed=feedChapter===13;
  var heading=reviewHub?'📚 البوستات اللي جاوبتي عليهم':mixed?'المراجعة الشاملة · Alle Kapitel':COURSE[feedChapter-1][0];
- var description=reviewHub?'تقدر تجاوب من جديد على أي بوست سابق. من بعد التصحيح كيختفي ويرجع لتحت وسط بوستات أخرى بترتيب عشوائي.':mixed?'تمارين Random من جميع الفصول؛ أي بوست جاوبتي عليه كيرجع من بعد 30 دقيقة.':'جاوب وشوف التصحيح. البوست كيختفي ويرجع من بعد 30 دقيقة، وكيبان فقسم المراجعة.';
+ var description=reviewHub?'جاوب وشوف التصحيح؛ البوست كيبقى ظاهر حتى تجاوب على جوج بوستات من بعدو وتسكرولي لتحت، ومن بعد كيرجع فالمراجعة وسط بوستات أخرى.':mixed?'تمارين Random من جميع الفصول. البوست كيبقى حتى تجاوب على جوج بوستات من بعدو، ويرجع للـFeed بعد 30 دقيقة.':'جاوب وشوف التصحيح، وكمل السكرول وجاوب على جوج بوستات من بعدو باش يختفي. كيرجع بعد 30 دقيقة.';
  var t=chapterStats(feedChapter);
  app.innerHTML='<div class="wrf-shell">'+header(reviewHub?'Worti Feed · Review':'Worti Feed · Kapitel '+feedChapter)+
  '<div class="wrf-chapterhead"><span class="wrf-kicker">'+(reviewHub?'REVIEW · MEINE ANTWORTEN':mixed?'KAPITEL 13 · MIX 1–12':'KAPITEL '+feedChapter+' · DEIN FEED')+'</span><h1>'+safe(heading)+'</h1><p>'+description+'</p></div>'+
@@ -326,7 +353,7 @@ function renderChapter(){
  '</div><span class="wrf-count">✓ '+t.attempted+' بوست مجاوَب</span></div>'+
  '<div class="wrf-posts" id="wrfPosts" role="feed" aria-label="'+(reviewHub?'مراجعة البوستات المجاوب عليها':mixed?'تمارين عشوائية من الفصول 1 حتى 12':'تمارين الفصل '+feedChapter)+'"></div>'+
  '<div class="wrf-bottom"><button type="button" class="wrf-more" id="wrfMore" data-action="more">↓ بوستات أخرى</button><span id="wrfEndNote">سكرولي باش يبان ليك المزيد</span></div></div>';
- var shell=app.querySelector('.wrf-shell');shell.addEventListener('click',handleClick);shell.addEventListener('submit',handleSubmit);
+ var shell=app.querySelector('.wrf-shell');shell.addEventListener('click',handleClick);shell.addEventListener('submit',handleSubmit);startFeedScroll();
  if(!feedEligible.length){
   document.getElementById('wrfPosts').innerHTML='<div class="wrf-empty">'+
    (reviewHub?'مازال ما جاوبتي على حتى بوست. دخل لشي فصل وجاوب باش يتجمعو ليك هنا.':'دابا ما بقا حتى بوست جديد. اللي جاوبتي عليه كيرجع من بعد 30 دقيقة؛ وتقدر تلقاه فقسم المراجعة.')+'</div>';
@@ -410,7 +437,7 @@ function renderPost(p,instance){
  var result=record?'<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+
  (record.ok?'✓ برافو! جواب صحيح':'↻ ماشي هاد الجواب · شوف التصحيح')+
  (record.bonusXp?' · +'+record.bonusXp+' XP':'')+'</b>'+
- '<p dir="auto">'+safe(answer)+'</p><small dir="auto">'+safe(p.detail||'')+'</small></div>':'';
+ '<p dir="auto">'+safe(answer)+'</p><small dir="auto">'+safe(p.detail||'')+'</small><p class="wrf-scroll-note">↓ كمل Scroll وجاوب على جوج بوستات من بعد، عاد كيختفي هادا.</p></div>':'';
  var task='';
  if(choice){
   var options=p.options||[];
@@ -479,7 +506,12 @@ function answered(p,choice,ok){
  d.reviews[base]={dueAt:now+COOLDOWN_MS,duePost:0,flowVersion:8};
  feedReturnShown.delete(base);
  if(feedChapter===14)queueReviewedPost(p);
- feedOrder.delete(p.id);save();repaint(p.id);scheduleHide(p.id);
+ var card=[...document.querySelectorAll('.wrf-post')].find(el=>el.dataset.post===p.id);
+ var position=card?Number(card.dataset.instance):feedRendered-1;
+ if(!Number.isFinite(position)||position<0)position=feedRendered-1;
+ noteLaterAnswer(base,position);
+ queueHideAfterTwo(p,position);
+ feedOrder.delete(p.id);save();repaint(p.id);checkPendingHides();
 }
 function handleSubmit(ev){
  var form=ev.target.closest('.wrf-write-form');if(!form)return;
