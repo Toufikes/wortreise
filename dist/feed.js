@@ -122,13 +122,17 @@ function makeAppearance(post){
  feedShownBase.add(base);feedPostById.set(instance.id,instance);
  return instance;
 }
+function isStillDisplayedAfterAnswer(base){
+ for(var pending of feedPendingHides.values())if(pending.base===base)return true;
+ return false;
+}
 function returnCandidate(){
  if(feedChapter===14||feedView==='new'||(feedChapter===13&&feedRendered<12))return null;
  if(feedRendered-feedLastReturn<5&&feedCursor<feedEligible.length)return null;
  var d=feedData(),oldest=null,oldAt=Infinity;
  for(var p of feedPool){
   var base=p.id,h=d.history[base],last=Number(h?.lastAt)||Date.parse(d.answers[base]?.when)||0;
-  if(!d.completed[base]||!last||Date.now()-last<COOLDOWN_MS||feedReturnShown.has(base))continue;
+  if(!d.completed[base]||!last||Date.now()-last<COOLDOWN_MS||feedReturnShown.has(base)||isStillDisplayedAfterAnswer(base))continue;
   if(feedView==='saved'&&!d.saved[base])continue;
   if(last<oldAt){oldest=p;oldAt=last}
  }
@@ -139,7 +143,7 @@ function returnCandidate(){
 function hasReturnReady(){
  if(feedChapter===14||feedView==='new')return false;
  var d=feedData(),now=Date.now();
- return feedPool.some(p=>d.completed[p.id]&&!feedReturnShown.has(p.id)&&
+ return feedPool.some(p=>d.completed[p.id]&&!feedReturnShown.has(p.id)&&!isStillDisplayedAfterAnswer(p.id)&&
   (feedView!=='saved'||!!d.saved[p.id])&&
   (now-(Number(d.history[p.id]?.lastAt)||Date.parse(d.answers[p.id]?.when)||now)>=COOLDOWN_MS));
 }
