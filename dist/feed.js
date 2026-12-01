@@ -236,6 +236,7 @@ function pairsFor(ch){
  (chapterCards(ch)||[]).forEach(add);
  return out;
 }
+var GRAMMAR_TRANSLATIONS=[["سميتي توفيق.","منين نتا؟","ختي كتهضر بالعربية.","حنا ساكنين فكازا.","شنو سميتك؟","منين جاي؟","دابا كنتعلم الألمانية.","واش كيعجبك تسمع الموسيقى؟","آنا وباول كيتعلمو الألمانية.","السيدة ويبر، شنو سميتك؟"],["هاد التيليفون جديد.","هاد الصاك تقيل.","الطابعة خاسرة.","الكتاب → الكتب.","البنت → البنات.","سارة عندها خو، خوها سميتو علي.","عمر عندو خت، ختو خدامة هنا.","عندنا طوموبيل، طوموبيلنا صغيرة.","واش هادا كتابكم بجوج؟","أنا أستاذ فالمهنة ديالي."],["غادي ناخد قهوة.","حنا غادي نحجزو غرفة.","هي عندها حجز.","مّي بغات أتاي.","واش باغين غرفة فيها جوج بلايص للنوم؟","البارح كنت فالمتحف.","فين كنتو البارح؟","بشحال الغرفة فالليلة؟","واش نقدر نخلص بالكارت البنكية؟","غاديين اليوم للسينما."],["الساعة سبعة ونص.","الساعة العشرة وربع.","الكور كيبدا مع التسعود.","نهار الاثنين عندي الوقت.","كنوض مع السبعة.","ختي كتفرج فالتلفزة بالليل.","الكور كيبدا مع الثمنية.","اليوم ما نقدرش نخدم.","حنا كنخدمو من الثمنية حتى للطنعاش.","شحال كيدوم الكور؟"],["نتوما كيعجبكم الفرماج.","الوالدين ديالي كيعجبهم البطاطا.","أنا ما كناكلش اللحم.","القهوة ماشي سخونة.","أنا ما كيعجبنيش الحوت.","حنا كنشربو ثلاثة ديال كيسان الماء.","كنشري خبز طري.","الفرماج الفرنسي غالي.","غادي ناخد سلاطة صغيرة.","بغيت نخلص عافاك."],["البارح خدمت ثمان ساعات.","مشينا لرباط.","هي كتبات إيميل.","شربت القهوة.","هضرنا مع عمر.","فطرت مع الثمنية.","صحابي سمعو الموسيقى.","البارح كنت عيان.","ختي ما كانش عندها الوقت البارح.","قريت فالجامعة فبرلين."],["كنمشي بالطوبيس.","هي كتمشي بالطران.","حنا كنمشيو بالطوموبيل.","كنسافر مع صحابي.","حنا غاديين لبرلين.","هي مسافرة لسويسرا.","فالصيف باغين نمشيو للبحر.","شنو باغي تدير فالعطلة؟","فالشتا كيكون البرد بزاف.","الطران غادي يتحرك من هنا لعشر دقايق."],["محتاج الباسبور ديالي.","خاصني نشري فاليزة.","كنقلب على تريكو زرق.","الجاكيطة الحمرا زوينة.","أشمن قميجة عجباتك؟","غادي ناخد هاد الشال.","هاد السروال رخيص أكثر من الآخر.","هاد الروبة كبيرة بزاف.","كنشري الما حيت عطشان.","واش نقدر نجرب هاد القميجة؟"],["غادي نعيط ليك غدا.","الطابعة خاسرة، غادي نصلحها.","الإيميل وصل، غادي نقراه.","واش تقدر تعاونّي؟","الموعد نهار ثلاثة ماي.","غادي نجي نهار واحد يونيو.","بغيت نأجل الموعد.","الطابعة ما خداماش.","عافاك عيط ليا غدا.","غادي نجي متأخر بعشرين دقيقة."],["خاصك تشرب الما أكثر.","شرب الما أكثر عافاك!","هضرو بشوية عافاكم!","تفضل جلس عافاك.","ما تاكلش بزاف!","راسي كيوجعني.","رجليا كيوجعوني.","بغيت نجي، ولكن أنا مريض.","بغيتي أتاي ولا الما؟","خاصك تاخد الدوا."],["الكتاب كاين فوق الطابلة.","أنا فالكوزينة.","الكرسي حدا الناموسية.","واش تقدر تعاونّي؟","حنا كنعاونوه.","ممنوع التدخين هنا.","واش مسموح لينا نباركيو هنا؟","هاد الغرفة هي الأكبر.","الشقة فيها بالكون.","سير على اليسر عند الضوء."],["خويا غادي يكمل ثلاثين عام غدا.","شحال غادي يكون عمرك من بعد؟","البارح ما قدرتش نجي.","هي كان خاصها تخدم البارح.","حنا كنا باغين نمشيو للمتحف.","ملي كنت صغير ما كانش مسموح ليا نسافر بوحدي.","عيد ميلاد سعيد!","شكراً على الدعوة.","فوقاش كيفتح المتحف؟","غادي نجي بفرح حيث نهار السبت أنا عطلة."]];
 function makePool(ch){
  if(ch===13||ch===14){
   // Random chapter bags: the first 12 posts cover every Kapitel once,
@@ -264,26 +265,26 @@ function makePool(ch){
   var answer=String(e[1]),opts=[answer,...String(e[2]||'').split('|').filter(Boolean)];
   opts=[...new Set(opts)];if(opts.length<2)return;
   var prompt=String(e[0]),right=prompt.replace('___',answer);
-  q[0].push({id:'wrf:'+ch+':g'+i,ch,kind:'grammar',prompt,correct:answer,options:ordered(opts,'g'+ch+i),detail:String(e[3]||c[1]||''),german:right});
+  q[0].push({id:'wrf:'+ch+':g'+i,ch,kind:'grammar',prompt,correct:answer,options:ordered(opts,'g'+ch+i),detail:String(e[3]||c[1]||''),german:right,translation:GRAMMAR_TRANSLATIONS[ch-1][i]});
   var wrong=prompt.replace('___',opts.find(v=>v!==answer));
   if(prompt.includes('___')&&wrong!==right&&wrong.length<150){
-   q[7].push({id:'wrf:'+ch+':e'+i,ch,kind:'error',prompt:'فين كاين الخطأ؟',correct:wrong,fixed:right,options:ordered([right,wrong],'err'+ch+i),detail:'التصحيح: '+right+' · '+String(e[3]||c[1]||''),german:right,example:wrong});
+   q[7].push({id:'wrf:'+ch+':e'+i,ch,kind:'error',prompt:'فين كاين الخطأ؟',correct:wrong,fixed:right,options:ordered([right,wrong],'err'+ch+i),detail:'التصحيح: '+right+' · '+String(e[3]||c[1]||''),german:right,example:wrong,translation:GRAMMAR_TRANSLATIONS[ch-1][i]});
   }
  });
  pairs.forEach(([de,ar],i)=>{
   var othersAr=[...new Set(pairs.filter(x=>x[1]!==ar).map(x=>x[1]))];
   var othersDe=[...new Set(pairs.filter(x=>x[0]!==de).map(x=>x[0]))];
-  if(othersAr.length>=2)q[1].push({id:'wrf:'+ch+':v'+i,ch,kind:'vocab',prompt:de,correct:ar,options:ordered([ar,...ordered(othersAr,'d'+ch+i).slice(0,3)],'a'+ch+i),detail:de+' = '+ar,german:de});
-  if(othersDe.length>=2)q[2].push({id:'wrf:'+ch+':r'+i,ch,kind:'reverse',prompt:ar,correct:de,options:ordered([de,...ordered(othersDe,'e'+ch+i).slice(0,3)],'b'+ch+i),detail:de+' = '+ar,german:de});
+  if(othersAr.length>=2)q[1].push({id:'wrf:'+ch+':v'+i,ch,kind:'vocab',prompt:de,correct:ar,options:ordered([ar,...ordered(othersAr,'d'+ch+i).slice(0,3)],'a'+ch+i),detail:de+' = '+ar,german:de,translation:ar});
+  if(othersDe.length>=2)q[2].push({id:'wrf:'+ch+':r'+i,ch,kind:'reverse',prompt:ar,correct:de,options:ordered([de,...ordered(othersDe,'e'+ch+i).slice(0,3)],'b'+ch+i),detail:de+' = '+ar,german:de,translation:ar});
   if(de.length<=110&&de.split(/\s+/).length>=2&&de.split(/\s+/).length<=14){
-   q[5].push({id:'wrf:'+ch+':w'+i,ch,kind:'write',prompt:ar,correct:de,detail:de+' = '+ar,german:de});
-   if(othersDe.length>=2)q[6].push({id:'wrf:'+ch+':l'+i,ch,kind:'listen',prompt:'🎧 سمع الجملة وركّز، ومن بعد جاوب',correct:de,options:ordered([de,...ordered(othersDe,'listen'+ch+i).slice(0,3)],'l'+ch+i),detail:de+' = '+ar,german:de});
+   q[5].push({id:'wrf:'+ch+':w'+i,ch,kind:'write',prompt:ar,correct:de,detail:de+' = '+ar,german:de,translation:ar});
+   if(othersDe.length>=2)q[6].push({id:'wrf:'+ch+':l'+i,ch,kind:'listen',prompt:'🎧 سمع الجملة وركّز، ومن بعد جاوب',correct:de,options:ordered([de,...ordered(othersDe,'listen'+ch+i).slice(0,3)],'l'+ch+i),detail:de+' = '+ar,german:de,translation:ar});
   }
  });
  DAYS.filter(d=>Number(d.c)===ch).forEach(d=>(d.n||[]).forEach(([de,ar])=>{
   if(typeof de!=='string'||!/^(der|die|das) /i.test(de))return;
   var m=de.match(/^(der|die|das) (.+)$/i);if(!m||seenN.has(de))return;
-  seenN.add(de);nouns.push({id:'wrf:'+ch+':a'+nouns.length,ch,kind:'article',prompt:m[2],correct:m[1].toLowerCase(),options:ordered(['der','die','das'],'art'+de),detail:de+' = '+String(ar||''),german:de,subtitle:String(ar||'')});
+  seenN.add(de);nouns.push({id:'wrf:'+ch+':a'+nouns.length,ch,kind:'article',prompt:m[2],correct:m[1].toLowerCase(),options:ordered(['der','die','das'],'art'+de),detail:de+' = '+String(ar||''),german:de,subtitle:String(ar||''),translation:String(ar||'')});
  }));
  q[3]=nouns;
  var ordSeen=new Set();
@@ -292,7 +293,7 @@ function makePool(ch){
   var tokens=de.trim().split(/\s+/);
   if(tokens.length<3||tokens.length>9||de.length>108)return;
   ordSeen.add(de);
-  q[4].push({id:'wrf:'+ch+':o'+q[4].length,ch,kind:'order',prompt:String(ar||'رتب الكلمات'),correct:de,german:de,tokens,detail:de+' = '+String(ar||'')});
+  q[4].push({id:'wrf:'+ch+':o'+q[4].length,ch,kind:'order',prompt:String(ar||'رتب الكلمات'),correct:de,german:de,tokens,detail:de+' = '+String(ar||''),translation:String(ar||'')});
  }));
  var merged=[],more=true;
  while(more){more=false;for(var b of q){if(b.length){merged.push(b.shift());more=true}}}
@@ -455,11 +456,21 @@ function labelFor(p){
 }
 function feedbackMarkup(p,record){
  if(!record)return '';
- var answer=p.kind==='error'?p.fixed:p.correct;
+ var german=String(p.german||p.fixed||p.correct||'').trim();
+ var meaning=String(p.translation||'').trim();
+ if(!meaning&&p.kind==='vocab')meaning=String(p.correct||'');
+ if(!meaning&&p.kind==='article')meaning=String(p.subtitle||'');
+ if(!meaning&&p.detail){
+  var equal=p.detail.indexOf(' = ');
+  if(equal>=0)meaning=p.detail.slice(equal+3).trim();
+  else if(/[\u0600-\u06FF]/.test(p.detail)&&p.kind==='grammar')meaning=p.detail;
+ }
  return '<div class="wrf-answerbox'+(record.ok?'':' wrf-bad')+'" role="status" aria-live="polite"><b>'+
  (record.ok?'✓ برافو! جواب صحيح':'↻ ماشي هاد الجواب · شوف التصحيح')+
  (record.bonusXp?' · +'+record.bonusXp+' XP':'')+'</b>'+
- '<p dir="auto">'+safe(answer)+'</p><small dir="auto">'+safe(p.detail||'')+'</small>'+
+ '<p class="wrf-feedback-de" lang="de" dir="ltr">'+safe(german)+'</p>'+
+ '<div class="wrf-meaning" lang="ar" dir="rtl"><strong>المعنى بالدارجة</strong><p>'+safe(meaning||'الترجمة غير متوفرة لهاد العبارة')+'</p></div>'+
+ ((p.kind==='grammar'||p.kind==='error')&&p.detail?'<small class="wrf-grammar-tip">💡 '+safe(p.detail)+'</small>':'')+
  '<p class="wrf-scroll-note">↓ كمل Scroll وجاوب على جوج بوستات من بعد، عاد كيختفي هادا.</p></div>';
 }
 function renderPost(p,instance){
