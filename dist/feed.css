@@ -234,3 +234,41 @@
 .wrf-answered-status{color:#d6fc9d!important}
 .wrf-post .wrf-choice[aria-disabled="true"]{cursor:default;pointer-events:none}
 .wrf-post .wrf-submit[aria-disabled="true"]{cursor:default;pointer-events:none}
+
+
+/* V11: keep the document's geometry unchanged while removing old offscreen
+   content, so Safari inertial scrolling never jumps after two answered posts. */
+.wrf-post.wrf-vacated{
+ visibility:hidden!important;
+ pointer-events:none!important;
+ border-color:transparent!important;
+ background:transparent!important;
+ box-shadow:none!important;
+}
+.wrf-answerbox .wrf-feedback-de{
+ margin:9px 0 10px;color:#fbfff3;
+ font:800 14px/1.65 system-ui;
+ overflow-wrap:anywhere;text-align:left;
+}
+.wrf-answerbox .wrf-meaning{
+ border:1px solid #68864f;
+ background:#152c24;
+ border-radius:11px;
+ padding:11px 13px;
+ margin:12px 0 8px;
+ text-align:right;
+}
+.wrf-answerbox.wrf-bad .wrf-meaning{background:#292825;border-color:#9d895b}
+.wrf-answerbox .wrf-meaning strong{
+ display:block;color:#d7ff89;
+ font:850 12px/1.55 system-ui;
+ margin-bottom:4px;
+}
+.wrf-answerbox .wrf-meaning p{
+ font:720 clamp(14px,3.8vw,16px)/1.8 system-ui;
+ color:#f3fff0;margin:0;
+}
+.wrf-answerbox .wrf-grammar-tip{
+ display:block;color:#b7c7ad;
+ font:650 11px/1.8 system-ui;margin-top:8px;
+}
