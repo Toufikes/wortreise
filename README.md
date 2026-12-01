@@ -38,3 +38,5 @@ See `PROJECT_BOUNDARIES.md` for audit information and protected deletion steps.
 **Worti Feed V9 update:** A completed post remains in the timeline for immediate correction and disappears only after the user answers two distinct later posts **and** scrolls past the completed card. The 30-minute cooldown, answered-posts chapter, attempt counters and progress storage remain unchanged.
 
 **Worti Feed V10 (Safari scroll fix):** Answers no longer replace or remove the active post DOM. The user stays at the same scroll position with inline correction. Only after two newer answers and a genuine manual scroll past it can an old card disappear. Existing XP, likes, bookmarks, reviews, and 30-minute cooldown remain intact.
+
+**Worti Feed V11 (2026-12-01):** Smooth-scroll fix for iPhone Safari: after the two-later-answers condition, an offscreen completed post is vacated while its measured height is preserved to prevent scroll jumping. All 6,073 cards now show the full German expression and Darija translation after correction, including curated full-sentence meanings for all 120 grammar prompts. Existing XP and progress preserved.

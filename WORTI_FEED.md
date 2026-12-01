@@ -167,3 +167,32 @@ after synthetic scroll, removal only after a manual gesture and two
 later answered posts, the same behavior in the reviewed-posts chapter,
 and +5 XP only once per underlying post. Physical iPhone Safari testing
 is still recommended as an end-user visual acceptance check.
+
+## V11 (2026-12-01) — smooth iPhone scrolling and complete Darija meaning
+
+**Smooth scrolling**: Previously removing a card that had scrolled above the
+viewport changed the document height during a finger swipe. On iOS Safari,
+this can cause the scroll anchor to jump abruptly upward. V11 first measures
+the completed card's height, keeps the original article in the document with
+that exact height, and removes its internal content. It is made invisible and
+inert so it is no longer an interactive post or an accessibility focus target.
+The offscreen footprint preserves every scroll coordinate while the user
+continues scrolling. Any vacated footprint is reset on feed navigation.
+Only posts that have **two distinct answered posts below them** and have
+actually passed above the viewport during a manual scroll are vacated.
+
+**Always show translation in feedback**: Every correction now shows both the
+complete German text and a separate **المعنى بالدارجة** section with the
+Darija translation. This includes vocab, reverse translation, articles,
+word ordering, typing, dictation, grammar and error recognition. The 120
+grammar prompts sometimes had a *German grammar hint* in the course
+dataset (e.g. “am ersten”) instead of a full translation. V11 includes
+120 human-authored corresponding Darija meanings, also reused for the
+120 error-recognition exercises. All 6,073 current posts in 12 chapters
+were checked for a nonempty translation at generation time. For example:
+`Ich komme am ersten Juni. (1)` → `غادي نجي نهار واحد يونيو.`
+No answer is exposed before submission.
+
+No Supabase migration or XP changes. Mobile logic testing has passed,
+including preserving 580px geometry of a dismissed card. Native iPhone
+Safari visual testing remains advisable.

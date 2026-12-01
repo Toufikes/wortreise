@@ -1,21 +1,26 @@
 {
   "app": "Wortreise · Spektrum Lab",
-  "release": "2026-11-30-worti-feed-stable-viewport-v10",
+  "release": "2026-12-01-worti-feed-smooth-scroll-translations-v11",
   "branch": "wortreise-v2",
-  "feature": "no-auto-scroll-after-answer-keep-post-in-original-position",
-  "behavior": [
-    "Do not replace entire article DOM on answering. Preserve clicked buttons, input, post root and focused element.",
-    "Instant correction appended inside the same post without automatic scroll or reposition",
-    "Do not call removeAnsweredPost from answer handlers",
-    "Only collapse a completed card once two distinct later posts have been answered AND user manually scrolls it fully above viewport",
-    "Ignore scroll events not preceded by a physical swipe, wheel gesture or scroll key",
-    "No premature removal even when due cooldown expires, and no duplicate replay while card is displayed",
-    "30-minute source-feed return and review-hub requeue with attempt counters preserved"
+  "feature": "smooth-mobile-scroll-and-full-darija-translation-every-post",
+  "changes": [
+    "Never remove an offscreen post's layout height during scroll: replace its content with an invisible same-height footprint",
+    "Keep the existing two-distinct-downstream-answers and manual-scroll disappearance trigger",
+    "No unexpected Safari scroll jumps from deletion of an offscreen answered post",
+    "Always show full German sentence/phrase and explicit Darija translation after correction in all eight post formats",
+    "Add manually curated Darija meanings for all 120 grammar prompts and their 120 error-spotting variants",
+    "Keep one-time XP rewards, answer counts, chapter separation, mix13, review hub14, and the 30-minute cooldown"
   ],
-  "progress": "Existing Wortreise progress JSONB and XP unchanged; no Supabase changes",
+  "validation": {
+    "posts": 6073,
+    "translationCoverage": 6073,
+    "grammarPrompts": 120,
+    "errors": "0 in JS logic mock tests"
+  },
+  "progress": "Same Supabase progress object and original post IDs; no database schema changes",
   "assets": [
-    "feed.js?v=stable10",
-    "feed.css?v=stable10"
+    "feed.js?v=smooth11",
+    "feed.css?v=smooth11"
   ],
   "url": "https://wortreise.essalhitoufik133.workers.dev"
 }
