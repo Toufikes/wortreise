@@ -162,8 +162,17 @@ function removeAnsweredPost(id){
   if(node.dataset.post!==id)return;
   if(feedViewObserver)feedViewObserver.unobserve(node);
   if(feedDwell.has(node)){clearTimeout(feedDwell.get(node));feedDwell.delete(node)}
-  node.classList.add('wrf-leaving');
-  node.remove();
+  // The old node is already above the viewport. Removing it would
+  // shorten the document while a finger is scrolling and cause a large
+  // Safari jump. Replace its contents with an invisible SAME-HEIGHT
+  // footprint; reclaim content without changing any scroll coordinates.
+  var height=node.getBoundingClientRect().height;
+  node.style.boxSizing='border-box';
+  node.style.height=Math.max(0,height)+'px';
+  node.style.minHeight='0';
+  node.replaceChildren();
+  node.classList.add('wrf-vacated');
+  node.setAttribute('aria-hidden','true');
  });
  feedPendingHides.delete(id);
  feedCurrentResults.delete(id);
